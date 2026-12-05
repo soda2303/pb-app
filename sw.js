@@ -1,5 +1,5 @@
 // 개인예산제 앱: 앱 껍데기(아이콘·첫 화면)만 저장해 두고, 업무 데이터는 저장하지 않습니다.
-var CACHE = 'pb-shell-v1';
+var CACHE = 'pb-shell-v2';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
 self.addEventListener('install', function (e) {
