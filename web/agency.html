@@ -85,6 +85,21 @@
   .pdfbox .pdfmsg:empty { display:none; }
   .pdf-filled, .opts.pdf-filled { background:#fff6c7 !important; box-shadow:0 0 0 2px #f5c542 inset; }
   .opts.pdf-filled { border-radius:8px; padding:4px 8px; }
+  .pdfq { flex:1 1 100%; background:#fff; border:1px solid #f0d9a0; border-radius:12px; padding:8px 12px; }
+  .pdfq .qhead { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; font-weight:800; padding:4px 0 8px; border-bottom:1px solid #f3e6c4; }
+  .pdfq ol { list-style:none; margin:0; padding:0; }
+  .pdfq li { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:9px 4px; border-bottom:1px dashed #f0e3c0; }
+  .pdfq li:last-child { border-bottom:0; }
+  .pdfq li.cur { background:#fff6c7; border-radius:10px; }
+  .pdfq .who { flex:1 1 220px; min-width:0; }
+  .pdfq .who b { font-size:16px; }
+  .pdfq .who small { display:block; color:var(--muted,#666); font-size:12.5px; overflow-wrap:anywhere; }
+  .pdfq .st { font-size:12.5px; font-weight:800; border-radius:999px; padding:3px 10px; background:#eef5fc; color:#1a5fa0; white-space:nowrap; }
+  .pdfq .st.done { background:#e6f4ea; color:#137333; } .pdfq .st.bad { background:#fde8e7; color:#b42318; } .pdfq .st.cur { background:#f5c542; color:#4a3500; }
+  .pdfq .warn { flex:1 1 100%; color:#b42318; font-size:13px; font-weight:700; }
+  .pdfwho { margin:18px 0 0; padding:12px 16px; border-radius:14px; background:#fff6c7; border:2px solid #f5c542; font-weight:800; }
+  .pdfwho small { display:block; font-weight:600; color:#6b5300; }
+  .pdfnext { margin:14px 0; padding:12px 16px; border-radius:14px; background:#fff6c7; font-weight:700; }
   .pdf-filled-sample { background:#fff6c7; box-shadow:0 0 0 2px #f5c542 inset; padding:0 4px; border-radius:4px; }
   @media (max-width:640px) {
     header { padding:14px 16px; } main { padding:12px 10px 60px; }
@@ -513,9 +528,10 @@ window.PBForms = (function () {
   <form id="plan" data-type="이용계획서" autocomplete="off">
     <div class="pdfbox">
       <div><b>📄 PDF로 자동 채우기</b>
-        <p class="hint">한글(HWP)로 작성한 이용계획서를 <b>PDF로 저장</b>해서 올리면 아래 칸이 자동으로 채워집니다. 채워진 칸은 <span class="pdf-filled-sample">노란색</span>으로 표시되니 <b>오타가 없는지 꼭 확인하고 고쳐 주세요.</b> 스캔한 PDF(사진)는 읽을 수 없습니다.</p></div>
-      <label class="btn pdfpick">PDF 고르기<input type="file" accept="application/pdf,.pdf" class="pdfin" hidden></label>
+        <p class="hint">한글(HWP)로 작성한 이용계획서를 <b>PDF로 저장</b>해서 올리면 아래 칸이 자동으로 채워집니다. <b>여러 명 것을 한 번에</b> 고르면 사람별로 따로 읽어 목록으로 보여 주고, 한 사람씩 불러와 확인·제출합니다. 채워진 칸은 <span class="pdf-filled-sample">노란색</span>으로 표시되니 <b>오타가 없는지 꼭 확인하고 고쳐 주세요.</b> 스캔한 PDF(사진)는 읽을 수 없습니다.</p></div>
+      <label class="btn pdfpick">PDF 고르기 (여러 개 가능)<input type="file" accept="application/pdf,.pdf" class="pdfin" multiple hidden></label>
       <div class="msg pdfmsg" role="status"></div>
+      <div class="pdfq hide"></div>
     </div>
     <fieldset>
       <legend>기본 정보</legend>
@@ -683,9 +699,10 @@ window.PBForms = (function () {
   <form id="agree" data-type="합의안내서" class="hide" autocomplete="off">
     <div class="pdfbox">
       <div><b>📄 PDF로 자동 채우기</b>
-        <p class="hint">합의 안내서를 <b>PDF로 저장</b>해서 올리면 아래 칸이 자동으로 채워집니다. 채워진 칸은 <span class="pdf-filled-sample">노란색</span>으로 표시되니 <b>오타가 없는지 꼭 확인하고 고쳐 주세요.</b> 스캔한 PDF(사진)는 읽을 수 없습니다.</p></div>
-      <label class="btn pdfpick">PDF 고르기<input type="file" accept="application/pdf,.pdf" class="pdfin" hidden></label>
+        <p class="hint">합의 안내서를 <b>PDF로 저장</b>해서 올리면 아래 칸이 자동으로 채워집니다. <b>여러 명 것을 한 번에</b> 고르면 사람별로 따로 읽어 목록으로 보여 주고, 한 사람씩 불러와 확인·제출합니다. 채워진 칸은 <span class="pdf-filled-sample">노란색</span>으로 표시되니 <b>오타가 없는지 꼭 확인하고 고쳐 주세요.</b> 스캔한 PDF(사진)는 읽을 수 없습니다.</p></div>
+      <label class="btn pdfpick">PDF 고르기 (여러 개 가능)<input type="file" accept="application/pdf,.pdf" class="pdfin" multiple hidden></label>
       <div class="msg pdfmsg" role="status"></div>
+      <div class="pdfq hide"></div>
     </div>
     <fieldset>
       <legend>합의 안내서</legend>
@@ -765,6 +782,7 @@ window.PBForms = (function () {
   <section id="done" class="card done hide" aria-live="polite">
     <div id="doneTxt">제출이 완료되었습니다.</div>
     <div class="id" id="doneId"></div>
+    <div id="doneNext" class="pdfnext hide"></div>
     <div class="hint">위 접수번호를 기록해 두세요. 처리 완료 전까지는 <b>우리 기관 제출 목록</b>에서 고칠 수 있습니다.</div>
     <p><button type="button" class="btn" id="again">다른 건 제출하기</button> <button type="button" class="btn" id="toMine">제출 목록 보기</button></p>
   </section>
@@ -1322,6 +1340,7 @@ window.PBForms = (function () {
     Object.keys(MINE.children || {}).forEach(function (s) { kids[s] = MINE.children[s].filter(function (c) { return String(c['접수번호']) === String(id); }); });
     if (ME && ME.role === '관리자') $('#agency').value = rec['기관명'] || '';
     if (rec['제출자연락처']) $('#submitterPhone').value = rec['제출자연락처'];
+    pqDetach(form, false);
     fillForm(form, rec, kids);
     EDIT = { id: id, form: form };
     $('#editTxt').textContent = id + ' · ' + (rec['성명'] || '') + ' ' + type;
@@ -1641,6 +1660,11 @@ window.PBForms = (function () {
     return { main: main, kids: kids, chars: all.length, title: head, wrong: head.indexOf(spec.title) < 0 && head.indexOf(spec.other) >= 0 };
   }
 
+  var FIELD_RE = (function () {
+    var ls = [];
+    ['plan', 'agree'].forEach(function (k) { PDF_SPEC[k].fields.concat(PDF_SPEC[k].opts).forEach(function (f) { f.l.forEach(function (l) { if (ls.indexOf(l) < 0) ls.push(l); }); }); });
+    return ls.map(function (l) { return labRe(l); });
+  })();
   function pdfTable(L, T) {
     var CATS = allCats(), best = [];
     function colOf(s) {
@@ -1661,6 +1685,10 @@ window.PBForms = (function () {
       while (u < 4 && i - u - 1 >= 0) {
         var up = L[i - u - 1];
         if (up.page !== H.page || STOP.test(up.nt) || STOP2.test(up.nt) || isData(up) || up.pieces.some(function (p) { return nz(p.s).length > 8; })) break;
+        // '가족사항' 같은 제목 줄(왼쪽 한 칸)이나 '주소 | ○○' 같은 다른 칸 줄은 머리줄이 아님
+        var left = Math.min.apply(null, H.cells.map(function (c) { return c.x; }));
+        if (up.pieces.length === 1 && up.pieces[0].x <= left + 4) break;
+        if (up.pieces.some(function (p) { return FIELD_RE.some(function (r) { return r.test(p.s); }); })) break;
         u++;
       }
       var d = 0;
@@ -1780,33 +1808,230 @@ window.PBForms = (function () {
     return { fields: nf, rows: nr };
   }
   function pdfSay(box, text, err) { var m = $('.pdfmsg', box); m.textContent = text; m.classList.toggle('err', !!err); }
+  function pdfCheck(kind, parsed) {
+    if (parsed.chars < 30) return '글자를 찾지 못했습니다(스캔본·사진 PDF는 읽을 수 없습니다). 한글(HWP)에서 [파일 → PDF로 저장하기]로 만든 파일을 올려 주세요.';
+    if (parsed.wrong) return kind === 'plan' ? '합의 안내서 PDF 같습니다. [합의 안내서] 탭에서 올려 주세요.' : '이용계획서 PDF 같습니다. [이용계획서] 탭에서 올려 주세요.';
+    if (!Object.keys(parsed.main).length && !Object.keys(parsed.kids).length) return '채울 수 있는 내용을 찾지 못했습니다. 2026 지침 서식으로 작성한 파일인지 확인해 주세요.';
+    return '';
+  }
+  var PDF_TAIL = { plan: ' (현재 이용서비스·바우처 표, 욕구사정, 증빙서류는 직접 입력해 주세요.)', agree: '' };
   function pdfRun(form, box, lines) {
-    var L = tidyLines(lines), kind = form.id, parsed = pdfParse(kind, L);
-    if (parsed.chars < 30) return pdfSay(box, 'PDF에서 글자를 찾지 못했습니다. 스캔본이나 사진으로 만든 PDF는 읽을 수 없습니다. 한글(HWP)에서 [파일 → PDF로 저장하기]로 만든 파일을 올려 주세요.', true);
-    if (parsed.wrong) return pdfSay(box, kind === 'plan' ? '합의 안내서 PDF 같습니다. 위쪽 [합의 안내서] 탭에서 올려 주세요.' : '이용계획서 PDF 같습니다. 위쪽 [이용계획서] 탭에서 올려 주세요.', true);
-    var n = Object.keys(parsed.main).length + Object.keys(parsed.kids).length;
-    if (!n) return pdfSay(box, 'PDF는 열었지만 채울 수 있는 내용을 찾지 못했습니다. 2026 지침 서식으로 작성한 파일인지 확인해 주세요. 직접 입력하셔도 됩니다.', true);
+    var kind = form.id, parsed = pdfParse(kind, tidyLines(lines)), bad = pdfCheck(kind, parsed);
+    if (bad) return pdfSay(box, bad, true);
     var r = pdfApply(form, parsed);
     if (!r) return pdfSay(box, 'PDF 채우기를 취소했습니다.', false);
-    pdfSay(box, '✅ PDF에서 ' + r.fields + '칸' + (r.rows ? ', 표 ' + r.rows + '줄' : '') + '을 채웠습니다. 노란색 칸이 PDF에서 가져온 내용입니다. 오타나 빠진 곳이 없는지 확인하고 고친 뒤 제출해 주세요.'
-      + (kind === 'plan' ? ' (현재 이용서비스·바우처 표, 욕구사정, 증빙서류는 직접 입력해 주세요.)' : ''), false);
+    pdfSay(box, '✅ PDF에서 ' + r.fields + '칸' + (r.rows ? ', 표 ' + r.rows + '줄' : '') + '을 채웠습니다. 노란색 칸이 PDF에서 가져온 내용입니다. 오타나 빠진 곳이 없는지 확인하고 고친 뒤 제출해 주세요.' + PDF_TAIL[kind], false);
   }
+  function readBuf(f) {
+    return new Promise(function (res, rej) {
+      var rd = new FileReader();
+      rd.onload = function () { res(new Uint8Array(rd.result)); };
+      rd.onerror = function () { rej(new Error('파일을 읽지 못했습니다.')); };
+      rd.readAsArrayBuffer(f);
+    });
+  }
+  function pdfErr(e) { return (e && e.name === 'PasswordException') ? '암호가 걸린 PDF는 읽을 수 없습니다.' : ((e && e.message) || 'PDF를 열지 못했습니다.'); }
+
+  // ---------- PDF 여러 개: 사람별 대기열 ----------
+  // 원칙: ① 파일마다 따로 읽어 사람별로 따로 보관 ② 사람을 바꿀 때는 서식을 완전히 비운 뒤 그 사람 것만 넣음
+  //       ③ 고치던 내용은 그 사람 칸에만 따로 저장 ④ 제출 직전 성명이 PDF 대상자와 다르면 한 번 더 물음
+  var PQ = { plan: { items: [], cur: -1, busy: false }, agree: { items: [], cur: -1, busy: false } };
+  var pqSeq = 0;
+  function pqKey(m) { return nz(m['성명']) + '|' + (m['생년월일'] || m['대상자번호'] || ''); }
+  function pqName(it) { return (it.parsed && it.parsed.main['성명']) || '(이름 못 읽음)'; }
+  function pqSub(it) {
+    var m = (it.parsed && it.parsed.main) || {};
+    return [m['생년월일'] || m['대상자번호'] || '', it.file].filter(Boolean).join(' · ');
+  }
+  function hasFiles(form) { return $$('input[type=file][data-kind]', form).some(function (i) { return i.files && i.files.length; }); }
+  function blankRec(form) {
+    var rec = {};
+    $$('.opts[data-default]', form).forEach(function (b) { rec[b.dataset.k] = b.dataset.default; });
+    return rec;
+  }
+  function markFilled(form, parsed, cur) {
+    Object.keys(parsed.main).forEach(function (k) {
+      if (cur && cur.main[k] !== parsed.main[k]) return;
+      $$('[data-k="' + k + '"]', form).forEach(function (x) { x.classList.add('pdf-filled'); });
+    });
+    Object.keys(parsed.kids).forEach(function (sheet) {
+      if (cur && JSON.stringify(cur.children[sheet] || []) !== JSON.stringify(parsed.kids[sheet])) return;
+      var rep = $$('.rep', form).filter(function (r) { return r.dataset.sheet === sheet; })[0]; if (!rep) return;
+      $$('tbody [data-c]', rep).forEach(function (i) { if (i.value) i.classList.add('pdf-filled'); });
+    });
+  }
+  // 지금 보고 있는 사람의 고친 내용을 그 사람 칸에 보관하고 서식에서 떼어 냄
+  function pqDetach(form, keepFilesAsk) {
+    var q = PQ[form.id]; if (!q || q.cur < 0) return true;
+    if (keepFilesAsk && hasFiles(form) && !confirm('지금 고른 증빙 첨부파일은 사람을 바꾸면 지워집니다(다른 사람에게 섞이지 않도록). 계속할까요?')) return false;
+    var it = q.items[q.cur];
+    if (it && it.status !== 'done') it.saved = collect(form);
+    q.cur = -1;
+    pqWho(form);
+    return true;
+  }
+  function pqWho(form) {
+    var q = PQ[form.id], bar = $('.pdfwho', form);
+    if (!bar) { bar = el('div', { class: 'pdfwho', role: 'status' }); var sb = $('.submit-bar', form); sb.parentNode.insertBefore(bar, sb); }
+    var it = q.cur >= 0 ? q.items[q.cur] : null;
+    bar.classList.toggle('hide', !it);
+    if (!it) return;
+    bar.textContent = '';
+    bar.appendChild(document.createTextNode('지금 제출할 대상자: ' + pqName(it) + ' (' + (q.cur + 1) + '/' + q.items.length + ')'));
+    bar.appendChild(el('small', null, 'PDF: ' + it.file + ' — 이 사람 내용만 들어 있습니다. 노란 칸을 확인하고 제출하세요.'));
+  }
+  function pqLoad(form, i) {
+    var q = PQ[form.id], it = q.items[i], box = $('.pdfbox', form);
+    if (!it || it.status === 'bad' || it.status === 'reading') return;
+    if (it.status === 'done') { pdfSay(box, pqName(it) + '님 것은 이미 제출했습니다 (접수번호 ' + it.receipt + '). 고치려면 [우리 기관 제출 목록]에서 수정하세요.', false); return; }
+    if (EDIT && EDIT.form === form) {
+      if (!confirm('수정 중이던 접수 건을 닫고 ' + pqName(it) + '님 PDF를 불러올까요?')) return;
+      cancelEdit();
+    }
+    if (q.cur === i) return;
+    if (!pqDetach(form, true)) return;
+    // 서식을 완전히 비운 뒤 이 사람 것만 넣음 (앞사람 내용이 남지 않도록)
+    resetForm(form);
+    if (it.saved) { fillForm(form, it.saved.main, it.saved.children); markFilled(form, it.parsed, it.saved); }
+    else {
+      var rec = blankRec(form), kids = {};
+      Object.keys(it.parsed.main).forEach(function (k) { rec[k] = it.parsed.main[k]; });
+      Object.keys(it.parsed.kids).forEach(function (k) { kids[k] = it.parsed.kids[k]; });
+      fillForm(form, rec, kids);
+      markFilled(form, it.parsed, null);
+    }
+    q.cur = i;
+    pqRender(form); pqWho(form);
+    pdfSay(box, '✅ ' + pqName(it) + '님 PDF 내용을 불러왔습니다. 노란 칸을 확인·수정한 뒤 맨 아래에서 제출하세요.' + PDF_TAIL[form.id], false);
+    box.scrollIntoView({ block: 'start' });
+  }
+  function pqNext(form) {
+    var q = PQ[form.id];
+    for (var k = 0; k < q.items.length; k++) if (q.items[k].status === 'ready') return k;
+    return -1;
+  }
+  function pqRender(form) {
+    var q = PQ[form.id], wrap = $('.pdfq', form.querySelector('.pdfbox'));
+    wrap.classList.toggle('hide', !q.items.length);
+    wrap.textContent = '';
+    if (!q.items.length) return;
+    var done = q.items.filter(function (x) { return x.status === 'done'; }).length;
+    var head = el('div', { class: 'qhead' });
+    head.appendChild(el('span', null, '불러온 PDF ' + q.items.length + '개 · 제출 ' + done + '명 완료'));
+    var clr = el('button', { type: 'button', class: 'btn' }, '목록 비우기');
+    clr.addEventListener('click', function () {
+      var left = q.items.filter(function (x) { return x.status === 'ready'; }).length;
+      if (left && !confirm('아직 제출하지 않은 ' + left + '명이 있습니다. 목록을 비울까요? (고치던 내용도 지워집니다)')) return;
+      if (q.cur >= 0) { q.cur = -1; resetForm(form); }
+      q.items = []; pqRender(form); pqWho(form); pdfSay($('.pdfbox', form), '', false);
+    });
+    head.appendChild(clr);
+    wrap.appendChild(head);
+    var ol = el('ol');
+    var keys = {};
+    q.items.forEach(function (it) { if (it.parsed && it.status !== 'bad') { var k = pqKey(it.parsed.main); keys[k] = (keys[k] || 0) + 1; } });
+    q.items.forEach(function (it, i) {
+      var li = el('li'); if (i === q.cur) li.className = 'cur';
+      var who = el('div', { class: 'who' });
+      who.appendChild(el('b', null, (i + 1) + '. ' + (it.status === 'reading' ? it.file : pqName(it))));
+      who.appendChild(el('small', null, it.status === 'reading' ? '읽는 중…' : pqSub(it)));
+      li.appendChild(who);
+      var st = it.status === 'done' ? ['done', '제출 완료 ' + it.receipt] : it.status === 'bad' ? ['bad', '읽기 실패'] : it.status === 'reading' ? ['', '읽는 중'] :
+        i === q.cur ? ['cur', '지금 보는 중'] : (it.saved ? ['', '확인 중(저장됨)'] : ['', '확인 전']);
+      li.appendChild(el('span', { class: 'st ' + st[0] }, st[1]));
+      if (it.status === 'ready' && i !== q.cur) {
+        var b = el('button', { type: 'button', class: 'btn primary' }, '불러오기');
+        b.addEventListener('click', function () { pqLoad(form, i); });
+        li.appendChild(b);
+      }
+      if (it.status === 'bad') li.appendChild(el('div', { class: 'warn' }, it.err));
+      else if (it.parsed && keys[pqKey(it.parsed.main)] > 1 && it.status !== 'done') li.appendChild(el('div', { class: 'warn' }, '⚠ 같은 사람(성명·생년월일)의 PDF가 여러 개 있습니다. 중복 제출하지 않도록 확인하세요.'));
+      else if (it.parsed && !it.parsed.main['성명'] && it.status !== 'done') li.appendChild(el('div', { class: 'warn' }, '⚠ 성명을 읽지 못했습니다. 불러온 뒤 성명을 직접 입력하세요.'));
+      ol.appendChild(li);
+    });
+    wrap.appendChild(ol);
+  }
+  function pqAdd(form, files) {
+    var q = PQ[form.id], box = $('.pdfbox', form);
+    if (q.busy) { pdfSay(box, '앞서 고른 PDF를 아직 읽고 있습니다. 다 읽은 뒤 다시 골라 주세요.', true); return; }
+    var start = q.items.length;
+    files.forEach(function (f) {
+      var it = { id: ++pqSeq, file: f.name, status: 'reading', parsed: null, saved: null, err: '', receipt: '' };
+      if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { it.status = 'bad'; it.err = 'PDF 파일이 아닙니다.'; }
+      else if (f.size > 20 * 1024 * 1024) { it.status = 'bad'; it.err = '20MB가 넘는 PDF는 읽을 수 없습니다.'; }
+      it.f = f; q.items.push(it);
+    });
+    q.busy = true; pqRender(form);
+    pdfSay(box, files.length + '개 PDF를 한 개씩 따로 읽는 중… (처음 한 번은 몇 초 걸립니다)', false);
+    // 한 번에 하나씩 차례로 읽음 (동시에 읽어 섞이는 일이 없도록)
+    (function step(i) {
+      if (i >= q.items.length) {
+        q.busy = false; pqRender(form);
+        var ok = q.items.slice(start).filter(function (x) { return x.status === 'ready'; }).length, bad = q.items.length - start - ok;
+        pdfSay(box, ok + '명 것을 읽었습니다' + (bad ? ', ' + bad + '개는 읽지 못했습니다' : '') + '. 목록에서 한 명씩 불러와 확인·제출하세요.', !!bad && !ok);
+        if (q.cur < 0) { var n = pqNext(form); if (n >= 0) pqLoad(form, n); }
+        return;
+      }
+      var it = q.items[i];
+      if (it.status !== 'reading') return step(i + 1);
+      readBuf(it.f).then(pdfLines).then(function (lines) {
+        var parsed = pdfParse(form.id, tidyLines(lines)), bad = pdfCheck(form.id, parsed);
+        it.parsed = parsed;
+        if (bad) { it.status = 'bad'; it.err = bad; } else it.status = 'ready';
+      }, function (e) { it.status = 'bad'; it.err = pdfErr(e); }).then(function () {
+        it.f = null; pqRender(form); step(i + 1);
+      });
+    })(start);
+  }
+  // 제출 직전 확인: 성명이 PDF 대상자와 같은지
+  function pqGuard(form, data) {
+    var q = PQ[form.id]; if (!q || q.cur < 0) return true;
+    var it = q.items[q.cur], pn = it.parsed && it.parsed.main['성명'];
+    if (pn && nz(pn) !== nz(data.main['성명'])) {
+      return confirm('지금 서식의 성명은 「' + data.main['성명'] + '」인데, 불러온 PDF(' + it.file + ')의 대상자는 「' + pn + '」입니다.\n다른 사람 내용이 섞이지 않았는지 확인해 주세요. 이대로 제출할까요?');
+    }
+    return true;
+  }
+  // 제출이 끝나면: 그 사람 '제출 완료' 표시, 다음 사람 안내
+  function pqSubmitted(form, r) {
+    var q = PQ[form.id], nx = $('#doneNext');
+    nx.classList.add('hide'); nx.textContent = '';
+    if (!q || q.cur < 0) return;
+    var it = q.items[q.cur];
+    it.status = 'done'; it.receipt = r.id; it.saved = null; q.cur = -1;
+    pqRender(form); pqWho(form);
+    var n = pqNext(form), left = q.items.filter(function (x) { return x.status === 'ready'; }).length;
+    nx.classList.remove('hide');
+    if (n < 0) { nx.textContent = '불러온 PDF ' + q.items.length + '개 중 제출할 사람을 모두 처리했습니다.'; return; }
+    nx.appendChild(document.createTextNode(pqName(it) + '님 제출 완료. 남은 사람 ' + left + '명 — 다음: ' + pqName(q.items[n]) + ' '));
+    var b = el('button', { type: 'button', class: 'btn primary' }, '다음 사람 불러오기');
+    b.addEventListener('click', function () { showTab(form.id); pqLoad(form, pqNext(form)); });
+    nx.appendChild(b);
+  }
+
   $$('.pdfbox').forEach(function (box) {
     var form = box.closest('form'), inp = $('.pdfin', box);
     inp.addEventListener('change', function () {
-      var f = inp.files && inp.files[0]; inp.value = '';
-      if (!f) return;
+      var files = Array.prototype.slice.call(inp.files || []); inp.value = '';
+      if (!files.length) return;
+      var q = PQ[form.id];
+      // 여러 개이거나 이미 목록이 있으면 사람별 대기열로
+      if (files.length > 1 || q.items.length) {
+        if (!q.items.length) {
+          if (EDIT && EDIT.form === form) { if (!confirm('수정 중이던 접수 건을 닫고 PDF 여러 개를 불러올까요?')) return; cancelEdit(); }
+          var cur = collect(form);
+          if (cur.main['성명'] && !confirm('지금 서식에 입력 중인 내용(' + cur.main['성명'] + ')은 지워지고, PDF마다 사람별로 따로 불러옵니다. 계속할까요?')) return;
+          resetForm(form);
+        }
+        return pqAdd(form, files);
+      }
+      var f = files[0];
       if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return pdfSay(box, 'PDF 파일만 올릴 수 있습니다. 한글 파일은 [파일 → PDF로 저장하기]로 바꿔서 올려 주세요.', true);
       if (f.size > 20 * 1024 * 1024) return pdfSay(box, '20MB가 넘는 PDF는 읽을 수 없습니다.', true);
       pdfSay(box, f.name + ' 읽는 중… (처음 한 번은 몇 초 걸립니다)', false);
-      var rd = new FileReader();
-      rd.onload = function () {
-        pdfLines(new Uint8Array(rd.result)).then(function (lines) {
-          try { pdfRun(form, box, lines); } catch (e) { pdfSay(box, '내용을 채우다 문제가 생겼습니다: ' + e.message + ' — 직접 입력해 주세요.', true); }
-        }, function (e) { pdfSay(box, (e && e.name === 'PasswordException') ? '암호가 걸린 PDF는 읽을 수 없습니다.' : ((e && e.message) || 'PDF를 열지 못했습니다.'), true); });
-      };
-      rd.onerror = function () { pdfSay(box, '파일을 읽지 못했습니다.', true); };
-      rd.readAsArrayBuffer(f);
+      readBuf(f).then(pdfLines).then(function (lines) {
+        try { pdfRun(form, box, lines); } catch (e) { pdfSay(box, '내용을 채우다 문제가 생겼습니다: ' + e.message + ' — 직접 입력해 주세요.', true); }
+      }, function (e) { pdfSay(box, pdfErr(e), true); });
     });
     // 고치면 노란 표시를 지움
     form.addEventListener('input', function (e) { var t = e.target; t.classList.remove('pdf-filled'); var o = t.closest && t.closest('.opts'); if (o) o.classList.remove('pdf-filled'); });
@@ -1817,6 +2042,13 @@ window.PBForms = (function () {
     var fake = function (rows) { return rows.map(function (r, i) { return { page: 0, y: 1000 - i * 20, cells: r.map(function (c, j) { return typeof c === 'string' ? { s: c, x: j * 100, x2: j * 100 + 90 } : c; }) }; }); };
     window.__pdfParse = function (kind, rows) { return pdfParse(kind, tidyLines(fake(rows))); };
     window.__pdfRun = function (kind, rows) { pdfRun($('#' + kind), $('#' + kind + ' .pdfbox'), fake(rows)); };
+    window.__pqFake = function (kind, list) {
+      var form = $('#' + kind), q = PQ[kind];
+      list.forEach(function (x) { var parsed = pdfParse(kind, tidyLines(fake(x.rows))), bad = pdfCheck(kind, parsed); q.items.push({ id: ++pqSeq, file: x.file, status: bad ? 'bad' : 'ready', parsed: parsed, saved: null, err: bad, receipt: '' }); });
+      pqRender(form); var n = pqNext(form); if (n >= 0 && q.cur < 0) pqLoad(form, n);
+    };
+    window.__pqLoad = function (kind, i) { pqLoad($('#' + kind), i); };
+    window.__pq = PQ;
     window.__pdfReal = function (kind, buf) { return pdfLines(buf).then(function (lines) { var L = tidyLines(lines); return { text: L.map(function (l) { return l.cells.map(function (c) { return c.s; }).join(' | '); }), parsed: pdfParse(kind, L) }; }); };
   }
 
@@ -1896,12 +2128,14 @@ window.PBForms = (function () {
       if (form.id === 'settle' && !(data.children['정산_사용내역'] || []).length) { err('사용 내역을 한 줄 이상 입력해 주세요.'); return; }
       var q = editing ? editing + ' (' + data.main['성명'] + ') 수정 내용을 저장할까요? 이전 내용은 수정이력에 남습니다.'
         : data.main['성명'] + '님의 ' + form.dataset.type + '를 제출할까요? 처리 완료 전까지는 제출 목록에서 고칠 수 있습니다.';
+      if (!pqGuard(form, data)) return;
       if (!confirm(q)) return;
       btn.disabled = true; msg.className = 'msg'; msg.textContent = editing ? '저장 중…' : '제출 중…';
       readFiles(form).then(function (files) {
         google.script.run.withSuccessHandler(function (r) {
           btn.disabled = false; msg.textContent = '';
           if (editing) cancelEdit(); else resetForm(form);
+          pqSubmitted(form, r);
           $('#doneTxt').textContent = r.edited ? '수정 내용을 저장했습니다.' : '제출이 완료되었습니다.';
           $('#doneId').textContent = '접수번호 ' + r.id;
           form.classList.add('hide'); $('#done').classList.remove('hide');
