@@ -77,6 +77,15 @@
   .badge.lock { background:#e6f4ea; color:var(--ok); }
   #mine td { vertical-align:middle; }
   a.btn.primary { display:inline-block; text-decoration:none; }
+  .pdfbox { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; background:#fffbea; border:1px dashed #f0c36d; border-radius:16px; padding:14px 18px; margin:0 0 16px; }
+  .pdfbox > div:first-child { flex:1 1 320px; }
+  .pdfbox .hint { margin:4px 0 0; }
+  .pdfbox .pdfpick { margin:0; cursor:pointer; font-weight:800; background:#fff; }
+  .pdfbox .pdfmsg { flex:1 1 100%; margin:0; }
+  .pdfbox .pdfmsg:empty { display:none; }
+  .pdf-filled, .opts.pdf-filled { background:#fff6c7 !important; box-shadow:0 0 0 2px #f5c542 inset; }
+  .opts.pdf-filled { border-radius:8px; padding:4px 8px; }
+  .pdf-filled-sample { background:#fff6c7; box-shadow:0 0 0 2px #f5c542 inset; padding:0 4px; border-radius:4px; }
   @media (max-width:640px) {
     header { padding:14px 16px; } main { padding:12px 10px 60px; }
     .tabs button { flex:1 1 45%; padding:10px 8px; font-size:14px; }
@@ -123,6 +132,134 @@
   table { border-radius:12px; }
   td input, td select, td textarea { border-radius:8px !important; }
 </style>
+<!-- ===== 양식 내려받기 (FORMS-START) ===== -->
+<style id="pb-forms">
+  .pbf-list { list-style:none; margin:8px 0 0; padding:0; }
+  .pbf-list li { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line,#e1ebf5); }
+  .pbf-list li:last-child { border-bottom:0; }
+  .pbf-ico { flex:none; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:#fff; background:#1a73c9; }
+  .pbf-ico.hwp { background:#1e88e5; } .pbf-ico.pdf { background:#d93025; } .pbf-ico.xls { background:#188038; } .pbf-ico.doc { background:#3f51b5; } .pbf-ico.etc { background:#78909c; }
+  .pbf-name { flex:1; min-width:0; }
+  .pbf-name b { display:block; word-break:keep-all; overflow-wrap:anywhere; }
+  .pbf-name small { color:var(--muted,#666); font-size:13px; }
+  .pbf-btns { display:flex; gap:6px; flex:none; }
+  .pbf-empty { color:var(--muted,#666); padding:16px 4px; }
+  .pbf-up { margin-top:14px; padding:14px; border:1px dashed #b9d4ee; border-radius:14px; background:var(--sky-soft,#eff8ff); }
+  .pbf-up .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .pbf-up input[type=text] { flex:1; min-width:180px; }
+  .pbf-msg { font-weight:700; margin-top:8px; min-height:20px; }
+  @media (max-width:640px) { .pbf-list li { flex-wrap:wrap; } .pbf-btns { width:100%; } .pbf-btns .btn { flex:1; } }
+</style>
+<script>
+window.PBForms = (function () {
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function size(n) { n = Number(n) || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+  function kind(name) {
+    var e = (String(name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+    if (/^hwpx?$/.test(e)) return ['hwp', '한글'];
+    if (e === 'pdf') return ['pdf', 'PDF'];
+    if (/^xlsx?$/.test(e)) return ['xls', '엑셀'];
+    if (/^docx?$/.test(e)) return ['doc', '워드'];
+    return ['etc', e.toUpperCase() || '파일'];
+  }
+  function save(name, mime, b64) {
+    var bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: mime || 'application/octet-stream' }));
+    var a = el('a', { href: url, download: name }); a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  }
+  function toB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { rej(new Error('파일을 읽지 못했습니다.')); };
+      r.readAsDataURL(file);
+    });
+  }
+  // box: 넣을 자리, o: { token: function(){}, admin: true/false, onAuthFail: fn }
+  function mount(box, o) {
+    o = o || {};
+    var tok = function () { return typeof o.token === 'function' ? o.token() : (o.token || ''); };
+    var fail = function (e, m) { if (o.onAuthFail && o.onAuthFail(e)) return; m.textContent = (e && e.message) || '처리하지 못했습니다.'; m.style.color = '#b42318'; };
+    box.textContent = '';
+    var ul = el('ul', { class: 'pbf-list' }), msg = el('div', { class: 'pbf-msg', role: 'status' });
+    box.appendChild(ul);
+    function load() {
+      ul.textContent = ''; ul.appendChild(el('li', { class: 'pbf-empty' }, '양식 목록을 불러오는 중…'));
+      google.script.run.withSuccessHandler(function (list) {
+        ul.textContent = '';
+        if (!list || !list.length) { ul.appendChild(el('li', { class: 'pbf-empty' }, o.admin ? '아직 올린 양식이 없습니다. 아래에서 올려 주세요.' : '아직 올라온 양식이 없습니다. 담당 주무관에게 문의해 주세요.')); return; }
+        list.forEach(function (f) {
+          var k = kind(f.name), li = el('li');
+          li.appendChild(el('div', { class: 'pbf-ico ' + k[0] }, k[1]));
+          var nm = el('div', { class: 'pbf-name' }); nm.appendChild(el('b', null, f.name));
+          nm.appendChild(el('small', null, (f.desc ? f.desc + ' · ' : '') + size(f.size) + ' · ' + f.updated));
+          li.appendChild(nm);
+          var bt = el('div', { class: 'pbf-btns' });
+          var dl = el('button', { type: 'button', class: 'btn primary' }, '내려받기');
+          dl.addEventListener('click', function () {
+            dl.disabled = true; dl.textContent = '받는 중…';
+            google.script.run.withSuccessHandler(function (r) {
+              dl.disabled = false; dl.textContent = '내려받기';
+              try { save(r.name, r.mime, r.data); msg.style.color = ''; msg.textContent = r.name + ' 을(를) 내려받았습니다. 휴대폰은 [다운로드] 폴더(파일 앱)에서 찾을 수 있습니다.'; }
+              catch (err) { msg.textContent = '내려받지 못했습니다. 휴대폰 앱 주소에서 다시 해 주세요.'; }
+            }).withFailureHandler(function (e) { dl.disabled = false; dl.textContent = '내려받기'; fail(e, msg); }).getFormFile(tok(), f.id);
+          });
+          bt.appendChild(dl);
+          if (o.admin) {
+            var del = el('button', { type: 'button', class: 'btn danger' }, '삭제');
+            del.addEventListener('click', function () {
+              if (!confirm(f.name + ' 양식을 지울까요? (구글 드라이브 휴지통으로 갑니다)')) return;
+              google.script.run.withSuccessHandler(function () { msg.style.color = ''; msg.textContent = f.name + ' 을(를) 지웠습니다.'; load(); })
+                .withFailureHandler(function (e) { fail(e, msg); }).deleteForm(tok(), f.id);
+            });
+            bt.appendChild(del);
+          }
+          li.appendChild(bt); ul.appendChild(li);
+        });
+      }).withFailureHandler(function (e) { ul.textContent = ''; fail(e, msg); }).listForms(tok());
+    }
+    if (o.admin) {
+      var up = el('div', { class: 'pbf-up' });
+      up.appendChild(el('b', null, '양식 올리기 (관리자)'));
+      up.appendChild(el('div', { class: 'note' }, '한글(hwp·hwpx)·PDF·워드·엑셀 파일, 20MB 이하. 여러 개를 한 번에 고를 수 있습니다. 올린 양식은 기관담당자·참여자 화면의 [양식 내려받기]에 바로 보입니다.'));
+      var row = el('div', { class: 'row' });
+      var fi = el('input', { type: 'file', multiple: '', accept: '.hwp,.hwpx,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.jpg,.jpeg,.png' });
+      var ds = el('input', { type: 'text', placeholder: '설명 (선택, 예: 서식2-1 이용계획서 성인용)' });
+      var go = el('button', { type: 'button', class: 'btn primary' }, '올리기');
+      row.appendChild(fi); row.appendChild(ds); row.appendChild(go); up.appendChild(row);
+      go.addEventListener('click', function () {
+        var files = Array.prototype.slice.call(fi.files || []);
+        if (!files.length) { msg.style.color = '#b42318'; msg.textContent = '올릴 파일을 골라 주세요.'; return; }
+        go.disabled = true; msg.style.color = ''; var done = 0, bad = [];
+        (function next(i) {
+          if (i >= files.length) { go.disabled = false; fi.value = ''; ds.value = ''; msg.textContent = done + '개 올렸습니다.' + (bad.length ? ' 못 올린 파일: ' + bad.join(', ') : ''); load(); return; }
+          var f = files[i]; msg.textContent = '올리는 중… (' + (i + 1) + '/' + files.length + ') ' + f.name;
+          if (f.size > 20 * 1024 * 1024) { bad.push(f.name + '(20MB 초과)'); return next(i + 1); }
+          toB64(f).then(function (b64) {
+            google.script.run.withSuccessHandler(function () { done++; next(i + 1); })
+              .withFailureHandler(function (e) { bad.push(f.name + '(' + ((e && e.message) || '오류') + ')'); next(i + 1); })
+              .uploadForm(tok(), { name: f.name, mime: f.type, data: b64, desc: ds.value.trim() });
+          }, function () { bad.push(f.name); next(i + 1); });
+        })(0);
+      });
+      box.appendChild(up);
+    }
+    box.appendChild(msg);
+    load();
+    return { reload: load };
+  }
+  return { mount: mount };
+})();
+</script>
+<!-- FORMS-END -->
 <!-- ===== 모바일 전용 디자인 (MOBILE-START) ===== -->
 <style id="pb-mobile">
   html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
@@ -178,11 +315,11 @@
     .region-sel { min-height:38px !important; max-width:130px !important; font-size:15px !important; }
     /* 메뉴는 화면 아래 고정 탭으로 */
     .gnb .menu { position:fixed; left:0; right:0; bottom:0; height:auto !important; z-index:60; background:#fff; border-top:1px solid var(--line,#e1ebf5);
-                 display:grid !important; grid-template-columns:repeat(6,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
+                 display:grid !important; grid-template-columns:repeat(7,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
                  box-shadow:0 -4px 16px rgba(48,120,190,.10); }
     .gnb .menu > li { height:auto !important; justify-content:center; }
-    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 2px 12px !important; font-size:13px !important;
-                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.5px; white-space:nowrap; }
+    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 1px 12px !important; font-size:12px !important;
+                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.6px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
     .gnb .menu > li > a.active { border-top-color:var(--accent,#1a73c9) !important; color:var(--accent,#1a73c9) !important; font-weight:800; background:var(--sky-soft,#eff8ff); }
     .gnb .mega { display:none !important; }
     body:has(.gnb) main { padding:14px 12px 110px !important; }
@@ -351,7 +488,14 @@
     <button type="button" role="tab" aria-selected="false" data-tab="agree">합의 안내서</button>
     <button type="button" role="tab" aria-selected="false" data-tab="settle">정산 청구</button>
     <button type="button" role="tab" aria-selected="false" data-tab="mine">우리 기관 제출 목록</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="forms">📥 양식 내려받기</button>
   </div>
+
+  <section id="forms" class="card hide" aria-labelledby="formsH">
+    <h2 id="formsH">양식 내려받기</h2>
+    <p class="hint">이용계획서·합의 안내서 등 서식 파일입니다. 한글(HWP)로 작성한 뒤 <b>PDF로 저장</b>해서 각 탭의 [PDF로 자동 채우기]에 올리면 입력칸이 자동으로 채워집니다.</p>
+    <div id="formsBox"></div>
+  </section>
 
   <div id="editBar" class="editbar hide" role="status">
     <span>✏️ <b id="editTxt"></b> 수정 중입니다. 고친 뒤 아래 <b>수정 저장</b>을 누르세요. 이전 내용은 수정이력에 남습니다.</span>
@@ -367,6 +511,12 @@
 
   <!-- ================= 이용계획서 ================= -->
   <form id="plan" data-type="이용계획서" autocomplete="off">
+    <div class="pdfbox">
+      <div><b>📄 PDF로 자동 채우기</b>
+        <p class="hint">한글(HWP)로 작성한 이용계획서를 <b>PDF로 저장</b>해서 올리면 아래 칸이 자동으로 채워집니다. 채워진 칸은 <span class="pdf-filled-sample">노란색</span>으로 표시되니 <b>오타가 없는지 꼭 확인하고 고쳐 주세요.</b> 스캔한 PDF(사진)는 읽을 수 없습니다.</p></div>
+      <label class="btn pdfpick">PDF 고르기<input type="file" accept="application/pdf,.pdf" class="pdfin" hidden></label>
+      <div class="msg pdfmsg" role="status"></div>
+    </div>
     <fieldset>
       <legend>기본 정보</legend>
       <div class="grid">
@@ -531,6 +681,12 @@
 
   <!-- ================= 합의 안내서 ================= -->
   <form id="agree" data-type="합의안내서" class="hide" autocomplete="off">
+    <div class="pdfbox">
+      <div><b>📄 PDF로 자동 채우기</b>
+        <p class="hint">합의 안내서를 <b>PDF로 저장</b>해서 올리면 아래 칸이 자동으로 채워집니다. 채워진 칸은 <span class="pdf-filled-sample">노란색</span>으로 표시되니 <b>오타가 없는지 꼭 확인하고 고쳐 주세요.</b> 스캔한 PDF(사진)는 읽을 수 없습니다.</p></div>
+      <label class="btn pdfpick">PDF 고르기<input type="file" accept="application/pdf,.pdf" class="pdfin" hidden></label>
+      <div class="msg pdfmsg" role="status"></div>
+    </div>
     <fieldset>
       <legend>합의 안내서</legend>
       <div class="grid">
@@ -683,6 +839,10 @@
           getLoginUrl: function () { setTimeout(function () { ok && ok('#login'); }, 50); },
           whoami: function () { setTimeout(function () { ok && ok({ name: '김담당', role: '기관담당자', agency: '○○장애인복지관', url: '#' }); }, 100); },
           logout: function () { setTimeout(function () { ok && ok({ ok: true }); }, 50); },
+          listForms: function () { setTimeout(function () { ok && ok([{ id: 'f1', name: '2026 개인예산제 지침 서식(한글 파일).hwp', size: 1490000, desc: '서식 모음', updated: '2026-12-05' }, { id: 'f2', name: '서식2-1 이용계획서.pdf', size: 230000, desc: '', updated: '2026-12-04' }]); }, 150); },
+          getFormFile: function (t, id) { setTimeout(function () { ok && ok({ name: 'sample.txt', mime: 'text/plain', data: btoa('sample') }); }, 150); },
+          uploadForm: function () { setTimeout(function () { ok && ok({ ok: true }); }, 150); },
+          deleteForm: function () { setTimeout(function () { ok && ok({ ok: true }); }, 150); },
           changePassword: function (t, o, n) { setTimeout(function () { if (o !== 'test1234') fail(new Error('지금 비밀번호가 맞지 않습니다.')); else ok({ ok: true }); }, 100); },
           getMySubmissions: function () { setTimeout(function () { ok && ok({
             me: { name: '김담당', agency: '○○장애인복지관', role: '기관담당자' },
@@ -1067,9 +1227,13 @@
   var EDIT = null; // { id, form }
   function showTab(tab) {
     $$('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', String(x.dataset.tab === tab)); });
-    ['plan', 'agree', 'settle', 'mine'].forEach(function (id) { $('#' + id).classList.toggle('hide', tab !== id); });
+    ['plan', 'agree', 'settle', 'mine', 'forms'].forEach(function (id) { $('#' + id).classList.toggle('hide', tab !== id); });
     $('#done').classList.add('hide');
     if (tab === 'mine') loadMine();
+    if (tab === 'forms' && !$('#formsBox').dataset.on && window.PBForms) {
+      $('#formsBox').dataset.on = '1';
+      PBForms.mount($('#formsBox'), { token: function () { return TOKEN; }, admin: !!(ME && ME.role === '관리자'), onAuthFail: authFail });
+    }
   }
   $$('.tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1176,6 +1340,485 @@
     resetForm(form);
   }
   $('#editCancel').addEventListener('click', function () { var f = EDIT && EDIT.form.id; cancelEdit(); showTab(f ? 'mine' : 'plan'); });
+
+  // ---------- PDF로 자동 채우기 (이용계획서 · 합의 안내서) ----------
+  // 한글에서 PDF로 저장한 파일의 글자를 읽어 같은 이름의 칸에 넣습니다. 넣은 칸은 노란색으로 표시하고, 그대로 고칠 수 있습니다.
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = PDFJS + 'pdf.min.js';
+      s.onload = function () {
+        if (!window.pdfjsLib) return rej(new Error('PDF 읽기 도구를 불러오지 못했습니다.'));
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+        res(window.pdfjsLib);
+      };
+      s.onerror = function () { rej(new Error('PDF 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.')); };
+      document.head.appendChild(s);
+    });
+  }
+  // PDF → 줄(lines) → 칸(cells)
+  function pdfLines(buf) {
+    return loadPdfJs().then(function (lib) {
+      return lib.getDocument({ data: buf, cMapUrl: PDFJS + 'cmaps/', cMapPacked: true }).promise;
+    }).then(function (doc) {
+      var jobs = [];
+      for (var p = 1; p <= Math.min(doc.numPages, 30); p++) jobs.push(doc.getPage(p).then(function (pg) { return pg.getTextContent(); }));
+      return Promise.all(jobs);
+    }).then(function (contents) {
+      var lines = [];
+      contents.forEach(function (tc, pi) {
+        var items = tc.items.filter(function (it) { return it.str && it.str.trim(); }).map(function (it) {
+          return { s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || it.height || 10 };
+        });
+        items.sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+        var cur = null;
+        items.forEach(function (it) {
+          if (cur && Math.abs(cur.y - it.y) <= Math.max(2, Math.min(cur.h, it.h) * 0.5)) cur.items.push(it);
+          else { cur = { y: it.y, h: it.h, page: pi, items: [it] }; lines.push(cur); }
+        });
+      });
+      // 칸(cells): 넓은 간격으로 나눔(이름표:값 찾기용) / 조각(pieces): 좁은 간격으로 나눔(표의 열 나누기용)
+      function group(items, k) {
+        var out = [], c = null;
+        items.forEach(function (it) {
+          var gap = c ? it.x - c.x2 : 1e9;
+          if (c && gap < Math.max(k < 0.6 ? 3 : 6, it.h * k)) { c.s += (gap > it.h * 0.2 ? ' ' : '') + it.s; c.x2 = Math.max(c.x2, it.x + it.w); }
+          else { c = { s: it.s, x: it.x, x2: it.x + it.w }; out.push(c); }
+        });
+        return out;
+      }
+      return lines.map(function (l) {
+        l.items.sort(function (a, b) { return a.x - b.x; });
+        return { page: l.page, y: l.y, h: l.h, cells: group(l.items, 0.9), pieces: group(l.items, 0.5) };
+      });
+    });
+  }
+  function tidyLines(lines) {
+    function tidy(arr) {
+      return (arr || []).map(function (c) { var s = String(c.s).replace(/\s+/g, ' ').trim(); return { s: s, x: c.x, x2: c.x2, cx: (c.x + c.x2) / 2 }; })
+        .filter(function (c) { return c.s; });
+    }
+    return lines.map(function (l) {
+      var cells = tidy(l.cells), t = cells.map(function (c) { return c.s; }).join(' ');
+      return { page: l.page, y: l.y, h: l.h || 12, cells: cells, pieces: l.pieces ? tidy(l.pieces) : cells, text: t, nt: nz(t) };
+    }).filter(function (l) { return l.cells.length; });
+  }
+
+  function nz(s) { return String(s == null ? '' : s).replace(/[\s:：]/g, ''); }
+  function rxEsc(s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }
+  function labRe(l, anywhere) {
+    return new RegExp((anywhere ? '(^|[\\s□■☐☑])' : '^[\\s□■☐☑\\-·•○]*') + l.split('').filter(function (c) { return c.trim(); }).map(rxEsc).join('\\s*'));
+  }
+  var BOX = /[□☐■☑▣◼●◉⬛▪☒✔✓√]/;
+  var MARK = /(?:[■☑✔✓√▣◼●◉⬛▪☒]|\[[vVxX✓]\]|\([vVxX✓]\)|[vV])$/;
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+  function okDate(y, m, d) { y = +y; m = +m; d = +d; return y > 1900 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? y + '-' + pad2(m) + '-' + pad2(d) : ''; }
+  function toDate(s, birth) {
+    s = String(s || '');
+    var m = s.match(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+    if (m) return okDate(m[1], m[2], m[3]);
+    m = s.match(/(^|[^\d])(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(?!\d)/);
+    if (m) return okDate((+m[2] > 30 ? '19' : '20') + m[2], m[3], m[4]);
+    if (birth) { m = s.match(/(^|[^\d])(\d{2})(\d{2})(\d{2})(?!\d)/); if (m) return okDate((+m[2] > 30 ? '19' : '20') + m[2], m[3], m[4]); }
+    m = s.match(/(\d{4})(\d{2})(\d{2})/);
+    return m ? okDate(m[1], m[2], m[3]) : '';
+  }
+  function cleanV(v) {
+    v = String(v || '').replace(/[□☐]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:：\-–·.,)]+|[\s:：\-–,(]+$/g, '').trim();
+    return /^[\s년월일.원()/~\-]*$/.test(v) ? '' : v;
+  }
+  function coerce(v, t, field) {
+    v = cleanV(v);
+    if (!v) return '';
+    if (t === 'date' || t === 'birth') return toDate(v, t === 'birth');
+    if (t === 'num') { var n = v.replace(/[^\d]/g, ''); return n ? String(+n) : ''; }
+    if (t === 'tel') { var m = v.replace(/[()]/g, '-').match(/(0\d{1,2})[\s\-.]*(\d{3,4})[\s\-.]*(\d{4})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : v; }
+    if (t === 'acct') { var a = v.replace(/[^\d\-]/g, ''); return a.replace(/\D/g, '').length >= 6 ? a : ''; }
+    if (t === 'email') { var e = v.match(/[\w.+\-]+@[\w\-]+(\.[\w\-]+)+/); return e ? e[0] : ''; }
+    if (t === 'dtype') {
+      var d = v.replace(/\s*장애\s*$/, '').replace(/[\/·]/g, '･'), list = $$('#dtypes option').map(function (o) { return o.value; });
+      return list.filter(function (x) { return nz(x) === nz(d); })[0] || d;
+    }
+    return v;
+  }
+  function bestOf(v, list) {
+    var n = nz(v); if (!n) return '';
+    var hit = list.filter(function (x) { return nz(x) === n; })[0];
+    if (hit) return hit;
+    hit = list.filter(function (x) { return nz(x).indexOf(n) >= 0 || n.indexOf(nz(x)) >= 0; });
+    hit.sort(function (a, b) { return Math.abs(nz(a).length - n.length) - Math.abs(nz(b).length - n.length); });
+    return hit[0] || '';
+  }
+
+  var PDF_SPEC = {
+    plan: {
+      title: '이용계획', other: '합의',
+      fields: [
+        { k: '작성일', l: ['작성일'], t: 'date' }, { k: '작성자', l: ['작성자'] }, { k: '변경사유', l: ['변경사유'] },
+        { k: '성명', l: ['성명'] }, { k: '생년월일', l: ['생년월일'], t: 'birth' },
+        { k: '연락처', l: ['연락처', '휴대전화', '전화번호'], t: 'tel' }, { k: '비상연락처', l: ['비상연락처'], t: 'tel' },
+        { k: '전자우편', l: ['전자우편', '이메일'], t: 'email' },
+        { k: '대리인성명', l: ['대리인성명'] }, { k: '대리인생년월일', l: ['대리인생년월일'], t: 'birth' }, { k: '대리인관계', l: ['신청인과의관계'] },
+        { k: '주소', l: ['주소'] },
+        { k: '주장애유형', l: ['주장애유형'], t: 'dtype' }, { k: '부장애유형', l: ['부장애유형'], t: 'dtype' },
+        { k: '직장명', l: ['직장명'] }, { k: '학교명', l: ['학교명'] }, { k: '여가활동', l: ['여가활동'] },
+        { k: '환급계좌_성명', l: ['성명'], after: '환급계좌' },
+        { k: '환급계좌_금융기관', l: ['금융기관명', '금융기관', '은행명'], after: '환급계좌' },
+        { k: '환급계좌_계좌번호', l: ['계좌번호'], after: '환급계좌', t: 'acct' },
+        { k: '환급계좌_예금주', l: ['예금주'], after: '환급계좌' },
+        { k: '목표1', l: ['목표1', '목표①'] }, { k: '목표2', l: ['목표2', '목표②'] }, { k: '목표3', l: ['목표3', '목표③'] }
+      ],
+      opts: [
+        { k: '구분', l: ['구분'] }, { k: '성별', l: ['성별'] },
+        { k: '장애정도', l: ['장애정도'], alias: { '심한 장애인': ['장애정도가심한', '심한장애인', '중증'], '심하지 않은 장애인': ['장애정도가심하지않은', '심하지않은', '경증'] } },
+        { k: '거주지형태', l: ['거주지형태', '거주형태'] }, { k: '점유유형', l: ['점유유형', '점유형태'] },
+        { k: '가구특성', l: ['가구특성', '가구유형'] },
+        { k: '차량소유', l: ['차량소유'], alias: { '자가 차량 소유': ['자가차량소유', '소유'], '자가 차량 미소유': ['자가차량미소유', '미소유'] } },
+        { k: '운전여부', l: ['운전여부'], alias: { '운전함': ['운전함', '운전'], '운전 안 함': ['운전안함', '안함'] } },
+        { k: '보장구사용', l: ['보장구'] }
+      ],
+      tables: ['plan', 'family']
+    },
+    agree: {
+      title: '합의', other: '이용계획',
+      fields: [
+        { k: '성명', l: ['성명'] }, { k: '대상자번호', l: ['대상자번호'] },
+        { k: '연락처', l: ['연락처', '휴대전화', '전화번호'], t: 'tel' }, { k: '주소', l: ['주소'] },
+        { k: '계획수립일', l: ['변경계획수립일', '계획수립일'], t: 'date' },
+        { k: '서비스시작일', l: ['변경서비스시작일', '서비스시작일'], t: 'date' },
+        { k: '서비스종결일', l: ['서비스종결일', '서비스종료일'], t: 'date' },
+        { k: '본인부담금_월금액', l: ['월금액', '월본인부담금'], after: '본인부담금', t: 'num' },
+        { k: '본인부담금_납부금융기관', l: ['금융기관명', '금융기관', '은행명'], after: '본인부담금', notAfterLine: true },
+        { k: '본인부담금납부계좌', l: ['계좌번호'], after: '본인부담금', t: 'acct' },
+        { k: '본인부담금_납부예금주', l: ['예금주'], after: '본인부담금' },
+        { k: '옹호기관명', l: ['옹호기관명', '옹호기관'] }, { k: '옹호기관연락처', l: ['옹호기관연락처'], t: 'tel' }
+      ],
+      opts: [{ k: '구분', l: ['구분'] }],
+      tables: ['agree']
+    }
+  };
+  var PDF_TBL = {
+    plan: { sheet: '이용계획_서비스', need: [['대분류'], ['할당예산(원)', '가격유형', '횟수(회/일·주·월)', '시작일']], anchor: '할당예산(원)', cols: [
+      ['관련 목표', ['관련목표', '목표']], ['대분류', ['대분류']], ['중분류', ['중분류']], ['서비스 내용', ['서비스내용', '서비스명', '세부내용']],
+      ['횟수(회/일·주·월)', ['횟수']], ['시간(회당)', ['시간']], ['지원인력/기관', ['지원인력', '제공기관', '제공인력']], ['시작일', ['시작일']], ['종료일', ['종료일']],
+      ['가격유형', ['가격유형']], ['할당예산(원)', ['할당예산', '배정예산']], [null, ['총예산']]] },
+    agree: { sheet: '합의안내서_서비스', need: [['대분류'], ['할당예산(원)', '가격유형', '횟수(회/일·주·월)']], anchor: '할당예산(원)', cols: [
+      ['대분류', ['대분류']], ['중분류', ['중분류']], ['서비스 내용', ['서비스내용', '서비스명', '세부내용']], ['횟수(회/일·주·월)', ['횟수']], ['시간(회당)', ['시간']],
+      ['지원인력/기관', ['지원인력', '제공기관', '제공인력']], ['가격유형', ['가격유형']], ['할당예산(원)', ['할당예산', '배정예산']], [null, ['총예산']]] },
+    family: { sheet: '가족사항', need: [['관계'], ['성명'], ['나이', '성별']], anchor: '성명', cols: [
+      ['관계', ['관계']], ['성명', ['성명', '이름']], ['성별', ['성별']], ['나이', ['나이', '연령']], ['동거여부', ['동거여부', '동거']],
+      ['건강상태(장애/질병)', ['건강상태', '장애/질병', '건강']], ['직장/학교생활', ['직장/학교', '직장', '학교']], ['연락처', ['연락처']]] }
+  };
+
+  function pdfParse(kind, L) {
+    var spec = PDF_SPEC[kind], main = {}, kids = {}, all = L.map(function (l) { return l.nt; }).join('');
+    var known = [];
+    function addKnown(l) { if (known.indexOf(l) < 0) known.push(l); }
+    spec.fields.forEach(function (f) { f.l.forEach(addKnown); });
+    spec.opts.forEach(function (f) { f.l.forEach(addKnown); });
+    ['생년월일', '성별', '연락처', '주소', '성명', '장애정도', '가족사항', '대상자번호', '한도액', '작성일', '작성자', '구분', '비상연락처', '전자우편', '대리인성명'].forEach(addKnown);
+    known.sort(function (a, b) { return b.length - a.length; });
+    var knownRe = known.map(function (l) { return labRe(l); }), knownAny = known.map(function (l) { return labRe(l, true); });
+    function isLabel(s) { return knownRe.some(function (r) { return r.test(s); }); }
+    function cut(v) {
+      var end = v.length;
+      knownAny.forEach(function (r) { var m = r.exec(v); if (m && m.index > 0 && m.index < end) end = m.index; });
+      return v.slice(0, end);
+    }
+    function lineOf(txt, from) { for (var i = from || 0; i < L.length; i++) if (L[i].nt.indexOf(txt) >= 0) return i; return -1; }
+    function find(labels, from) {
+      var ls = labels.slice().sort(function (a, b) { return b.length - a.length; });
+      for (var li = from || 0; li < L.length; li++) {
+        var cells = L[li].cells;
+        for (var ci = 0; ci < cells.length; ci++) for (var j = 0; j < ls.length; j++) {
+          var m = cells[ci].s.match(labRe(ls[j]));
+          if (m) {
+            // '대리인 성명'처럼 더 긴 다른 이름표의 일부면 건너뜀
+            if (known.some(function (k) { return k.length > ls[j].length && k.indexOf(ls[j]) > 0 && nz(cells[ci].s).indexOf(k) === 0; })) continue;
+            return { li: li, ci: ci, rest: cells[ci].s.slice(m[0].length) };
+          }
+        }
+      }
+      return null;
+    }
+    function valueAt(h) {
+      var line = L[h.li], cells = line.cells, lab = cells[h.ci];
+      var v = cleanV(cut(h.rest.replace(/^\s*\([^)]{0,14}\)/, '').replace(/^\s*[:：]\s*/, '')));
+      if (v) return v;
+      var nx = cells[h.ci + 1];
+      if (nx && !isLabel(nx.s)) return cleanV(cut(nx.s));
+      for (var k = h.li + 1; k < Math.min(L.length, h.li + 3); k++) {
+        if (L[k].page !== line.page) break;
+        var below = L[k].cells.filter(function (c) { return c.x2 > lab.x - 2 && c.x < lab.x2 + 2; })[0];
+        if (below) return isLabel(below.s) ? '' : cleanV(cut(below.s));
+      }
+      return '';
+    }
+    function startFor(f) {
+      if (!f.after) return 0;
+      var i = lineOf(nz(f.after)); return i < 0 ? -1 : i;
+    }
+    // 1) 일반 칸
+    spec.fields.forEach(function (f) {
+      var from = startFor(f); if (from < 0) return;
+      var h = find(f.l, from); if (!h) return;
+      var v = coerce(valueAt(h), f.t, f);
+      if (v) main[f.k] = v;
+    });
+    // 2) 선택 칸 (□/■ 표시 또는 글자)
+    var form = $('#' + kind);
+    spec.opts.forEach(function (f) {
+      var x = $('[data-k="' + f.k + '"]', form); if (!x) return;
+      var list = x.classList.contains('opts') ? x.dataset.opts.split('|') : $$('option', x).map(function (o) { return o.value; }).filter(Boolean);
+      var multi = x.dataset && x.dataset.type === 'checkbox';
+      // 긴 문구(예: '장애정도가 심한')는 문서 전체에서 ■ 표시를 찾음
+      if (f.alias) {
+        var g0 = list.filter(function (o) {
+          return ((f.alias[o]) || []).some(function (a) {
+            return a.length >= 5 && L.some(function (l) { var i = -1; while ((i = l.nt.indexOf(a, i + 1)) >= 0) if (MARK.test(l.nt.slice(Math.max(0, i - 3), i))) return true; return false; });
+          });
+        });
+        if (f.k === '장애정도' && g0.length > 1) g0 = []; // '심한'이 '심하지 않은'과 겹치지 않으므로 둘 다면 판단 보류
+        if (g0.length) { main[f.k] = multi ? g0.join(', ') : g0[0]; return; }
+      }
+      var h = find(f.l, 0); if (!h) return;
+      var line = L[h.li], region = nz(h.rest + line.cells.slice(h.ci + 1).map(function (c) { return c.s; }).join(''));
+      if (!BOX.test(region) && L[h.li + 1] && BOX.test(L[h.li + 1].nt) && !isLabel(L[h.li + 1].cells[0].s)) region += L[h.li + 1].nt;
+      var got = [];
+      if (BOX.test(region)) {
+        list.forEach(function (o) {
+          var al = (f.alias && f.alias[o]) || [nz(o)];
+          var hit = al.some(function (a) {
+            var i = -1;
+            while ((i = region.indexOf(a, i + 1)) >= 0) if (MARK.test(region.slice(Math.max(0, i - 3), i))) return true;
+            return false;
+          });
+          if (hit) got.push(o);
+        });
+      } else {
+        var v = nz(valueAt(h));
+        if (v) list.forEach(function (o) {
+          var al = (f.alias && f.alias[o]) || [nz(o)];
+          if (al.some(function (a) { return v.indexOf(a) >= 0; })) got.push(o);
+        });
+        // '심하지 않은'은 '심한'보다 먼저
+        if (f.k === '장애정도' && got.length > 1) got = [/않|경증/.test(v) ? '심하지 않은 장애인' : '심한 장애인'];
+        if (f.k === '차량소유' && got.length > 1) got = [/미소유/.test(v) ? '자가 차량 미소유' : '자가 차량 소유'];
+        if (f.k === '운전여부' && got.length > 1) got = [/안/.test(v) ? '운전 안 함' : '운전함'];
+      }
+      if (got.length) main[f.k] = multi ? got.join(', ') : got[0];
+    });
+    // 3) 서식 종류 · 구분 (제목으로 판단)
+    var head = L.slice(0, 8).map(function (l) { return l.nt; }).join('');
+    if (kind === 'plan' && head.indexOf('이용계획') >= 0) main['서식종류'] = /아동|청소년/.test(head) ? '아동·청소년용(보호자 응답)' : '성인용';
+    if (kind === 'agree' && !main['구분'] && head.indexOf('변경') >= 0) main['구분'] = '변경';
+    // 4) 합의 안내서: 한도액 · 안내일
+    if (kind === 'agree') {
+      var li = lineOf('한도액');
+      if (li >= 0) {
+        var t = L[li].text + ' ' + (L[li + 1] ? L[li + 1].text : '');
+        var mm = t.match(/월\s*[:：]?\s*([\d,]{3,})\s*원/), tt = t.match(/총\s*[:：]?\s*([\d,]{3,})\s*원/);
+        if (mm) main['한도액_월'] = String(+mm[1].replace(/,/g, ''));
+        if (tt) main['한도액_총'] = String(+tt[1].replace(/,/g, ''));
+      }
+      var ai = lineOf('안내합니다'); if (ai < 0) ai = lineOf('안내드립니다');
+      if (ai >= 0) for (var k = ai; k < Math.min(L.length, ai + 6); k++) { var d = toDate(L[k].text); if (d) { main['안내일'] = d; break; } }
+      var bi = lineOf('변경전');
+      if (bi >= 0 && main['구분'] === '변경') {
+        var bt = L[bi].text + ' ' + (L[bi + 1] ? L[bi + 1].text : '');
+        var b1 = bt.match(/변경\s*전\s*[:：]?\s*([^변]+)/), b2 = bt.match(/변경\s*후\s*[:：]?\s*(.+)/);
+        if (b1 && cleanV(b1[1])) main['변경전'] = cleanV(b1[1]);
+        if (b2 && cleanV(b2[1])) main['변경후'] = cleanV(b2[1]);
+      }
+    }
+    // 5) 표
+    spec.tables.forEach(function (tk) {
+      var rows = pdfTable(L, PDF_TBL[tk]);
+      if (rows.length) kids[PDF_TBL[tk].sheet] = rows;
+    });
+    return { main: main, kids: kids, chars: all.length, title: head, wrong: head.indexOf(spec.title) < 0 && head.indexOf(spec.other) >= 0 };
+  }
+
+  function pdfTable(L, T) {
+    var CATS = allCats(), best = [];
+    function colOf(s) {
+      for (var i = 0; i < T.cols.length; i++) if (T.cols[i][1].some(function (a) { return labRe(a).test(s); })) return i;
+      return -1;
+    }
+    function hits(l) { var n = 0; l.cells.forEach(function (c) { if (colOf(c.s) >= 0) n++; }); return n; }
+    function isData(l) { return /\d{3,}|\d\s*[.\/]\s*\d/.test(l.text.replace(/\([^)]*\)?/g, '')); }
+    function shortParen(l) { return !/\d/.test(l.text) && l.pieces.every(function (p) { return p.s.length <= 10 && (/^[(（]/.test(p.s) || /[)）]$/.test(p.s)); }); }
+    var STOP = /^(총예산|합계|소계|총계|계[\d,]|※|\*|\d{1,2}\.[^\d]|[①-⑳]|본인부담금|위와같이|한도액|욕구사정|서명|확인)/;
+    var STOP2 = /급여환급|환급계좌|금융기관|계좌번호|예금주|사용카드|카드정보|사회활동|현재이용/;
+    var firstKey = T.cols[0][0];
+    for (var i = 0; i < L.length; i++) {
+      var H = L[i];
+      if (hits(H) < 2 || !H.cells.some(function (c) { var k = colOf(c.s); return k >= 0 && (T.cols[k][0] === T.need[0][0]); })) continue;
+      // 머리줄(제목 칸)이 여러 줄로 나뉜 경우: 가운데 줄 위·아래로 같은 수만큼 묶음
+      var u = 0;
+      while (u < 4 && i - u - 1 >= 0) {
+        var up = L[i - u - 1];
+        if (up.page !== H.page || STOP.test(up.nt) || STOP2.test(up.nt) || isData(up) || up.pieces.some(function (p) { return nz(p.s).length > 8; })) break;
+        u++;
+      }
+      var d = 0;
+      while (d < u && i + d + 1 < L.length && L[i + d + 1].page === H.page && !isData(L[i + d + 1])) d++;
+      var ps = [];
+      L.slice(i - u, i + d + 1).forEach(function (l) { l.pieces.forEach(function (p) { ps.push({ s: p.s, x: p.x, x2: p.x2, cx: p.cx, y: l.y }); }); });
+      ps.sort(function (a, b) { return a.cx - b.cx; });
+      var cl = [];
+      ps.forEach(function (p) {
+        var c = cl.filter(function (c) { return (p.x < c.x2 + 2 && p.x2 > c.x - 2) || Math.abs(p.cx - c.cx) < 12; })[0];
+        if (c) { c.ps.push(p); c.x = Math.min(c.x, p.x); c.x2 = Math.max(c.x2, p.x2); c.cx = (c.x + c.x2) / 2; }
+        else cl.push({ x: p.x, x2: p.x2, cx: p.cx, ps: [p] });
+      });
+      var named = {};
+      cl.forEach(function (c) {
+        c.ps.sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+        var k = colOf(c.ps.map(function (p) { return p.s; }).join(''));
+        if (k < 0) c.ps.some(function (p) { k = colOf(p.s); return k >= 0; });
+        c.key = k >= 0 ? T.cols[k][0] : null;
+        if (c.key) named[c.key] = 1;
+      });
+      if (Object.keys(named).length < 3 || !T.need.every(function (g) { return g.some(function (k) { return named[k]; }); })) continue;
+      // 본문 줄의 글자 조각을 가장 가까운 열에 넣기
+      var colFor = function (p) {
+        var best = null, bd = 1e12;
+        cl.forEach(function (c) { var dd = Math.abs(p.cx - c.cx) + (p.cx >= c.x - 4 && p.cx <= c.x2 + 4 ? 0 : 1000); if (dd < bd) { bd = dd; best = c; } });
+        return best;
+      };
+      var frags = [], linePos = [];
+      for (var j = i + d + 1; j < Math.min(L.length, i + d + 120); j++) {
+        var l = L[j];
+        if (hits(l) >= 3) { if (l.page !== H.page) continue; break; }
+        if (STOP.test(l.nt) || STOP2.test(l.nt)) break;
+        if (shortParen(l)) continue;
+        var pos = l.page * 100000 - l.y;
+        linePos.push(pos);
+        l.pieces.forEach(function (p) { var c = colFor(p); if (c && c.key) frags.push({ pos: pos, x: p.x, key: c.key, s: p.s }); });
+      }
+      // 금액(또는 성명)이 있는 줄 = 각 행의 가운데. 행 경계는 열마다 글자 덩어리의 가운데가 그 줄에 가장 잘 맞는 곳으로 정함
+      var A = [];
+      frags.forEach(function (f) { if (f.key === T.anchor && (T.anchor !== '할당예산(원)' || /\d/.test(f.s)) && A.indexOf(f.pos) < 0) A.push(f.pos); });
+      if (!A.length) frags.forEach(function (f) { if ((f.key === firstKey || f.key === '대분류') && A.indexOf(f.pos) < 0) A.push(f.pos); });
+      A.sort(function (a, b) { return a - b; });
+      var n = A.length, B = [], keys = [];
+      frags.forEach(function (f) { if (keys.indexOf(f.key) < 0) keys.push(f.key); });
+      for (var k = 0; k < n - 1; k++) B.push((A[k] + A[k + 1]) / 2);
+      var lo = function (r) { return r <= 0 ? -Infinity : B[r - 1]; }, hi = function (r) { return r >= n - 1 ? Infinity : B[r]; };
+      var rowCost = function (r, a, b) {
+        var c = 0;
+        keys.forEach(function (key) { var s = 0, m = 0; frags.forEach(function (f) { if (f.key === key && f.pos > a && f.pos <= b) { s += f.pos; m++; } }); if (m) c += Math.abs(s / m - A[r]); });
+        return c;
+      };
+      for (var it = 0; it < 3; it++) for (k = 0; k < n - 1; k++) {
+        var pts = [A[k]].concat(linePos.filter(function (p) { return p > A[k] && p < A[k + 1]; })).concat([A[k + 1]]);
+        var mid = (A[k] + A[k + 1]) / 2, bestB = B[k], bestC = Infinity;
+        for (var q = 0; q < pts.length - 1; q++) {
+          var b = (pts[q] + pts[q + 1]) / 2;
+          var cst = rowCost(k, lo(k), b) + rowCost(k + 1, b, hi(k + 1)) + Math.abs(b - mid) * 1e-6;
+          if (cst < bestC) { bestC = cst; bestB = b; }
+        }
+        B[k] = bestB;
+      }
+      frags.sort(function (a, b) { return a.pos - b.pos || a.x - b.x; });
+      var rows = A.map(function (a, r) {
+        var o = {};
+        var last = {};
+        frags.forEach(function (f) {
+          if (!(f.pos > lo(r) && f.pos <= hi(r))) return;
+          // 다음 줄로 넘어간 1~2글자(예: '2시' + '간')는 붙여 씀
+          var glue = o[f.key] && last[f.key] !== f.pos && /^[가-힣]{1,2}[)）]?$/.test(f.s) && /[가-힣\d]$/.test(o[f.key]);
+          o[f.key] = o[f.key] ? o[f.key] + (glue ? '' : ' ') + f.s : f.s;
+          last[f.key] = f.pos;
+        });
+        return o;
+      });
+      rows = rows.map(function (r) {
+        var o = {};
+        Object.keys(r).forEach(function (k) {
+          var v = cleanV(r[k]);
+          if (k === '할당예산(원)' || k === '나이') v = v.replace(/[^\d]/g, '') ? String(+v.replace(/[^\d]/g, '')) : '';
+          else if (k === '시작일' || k === '종료일') v = toDate(v);
+          else if (k === '관련 목표') { var g = v.match(/[1-3①②③]/); v = g ? '목표' + ({ '①': 1, '②': 2, '③': 3 }[g[0]] || g[0]) : ''; }
+          else if (k === '성별') v = /여/.test(v) ? '여' : (/남/.test(v) ? '남' : '');
+          else if (k === '동거여부') v = /비|별거|따로/.test(v) ? '비동거' : (/동거|함께|같이/.test(v) ? '동거' : v);
+          else if (k === '관계') v = bestOf(v, RELS) || v;
+          if (v) o[k] = v;
+        });
+        if (o['대분류']) {
+          var big = bestOf(o['대분류'], Object.keys(CATS)); if (big) o['대분류'] = big;
+          if (o['중분류']) { var sub = bestOf(o['중분류'], CATS[o['대분류']] || []) || bestOf(o['중분류'], [].concat.apply([], Object.keys(CATS).map(function (c) { return CATS[c]; }))); if (sub) o['중분류'] = sub; }
+        }
+        return o;
+      }).filter(function (o) { return Object.keys(o).length >= 2; });
+      if (rows.length > best.length) best = rows;
+    }
+    return best;
+  }
+
+  function pdfApply(form, parsed) {
+    var cur = collect(form), rec = {}, kids = {}, changed = 0;
+    Object.keys(cur.main).forEach(function (k) { rec[k] = cur.main[k]; });
+    Object.keys(cur.children).forEach(function (k) { kids[k] = cur.children[k]; });
+    Object.keys(parsed.main).forEach(function (k) {
+      if (rec[k] && rec[k] !== parsed.main[k] && !(k === '서식종류' || k === '구분')) changed++;
+      rec[k] = parsed.main[k];
+    });
+    Object.keys(parsed.kids).forEach(function (k) { if (kids[k] && kids[k].length) changed++; kids[k] = parsed.kids[k]; });
+    if (changed && !confirm('이미 입력한 내용 중 ' + changed + '곳이 PDF 내용으로 바뀝니다. 계속할까요?\n(PDF에 없는 칸은 그대로 둡니다)')) return null;
+    fillForm(form, rec, kids);
+    var nf = 0, nr = 0;
+    Object.keys(parsed.main).forEach(function (k) { $$('[data-k="' + k + '"]', form).forEach(function (x) { x.classList.add('pdf-filled'); }); nf++; });
+    Object.keys(parsed.kids).forEach(function (sheet) {
+      var rep = $$('.rep', form).filter(function (r) { return r.dataset.sheet === sheet; })[0]; if (!rep) return;
+      nr += parsed.kids[sheet].length;
+      $$('tbody [data-c]', rep).forEach(function (i) { if (i.value) i.classList.add('pdf-filled'); });
+    });
+    return { fields: nf, rows: nr };
+  }
+  function pdfSay(box, text, err) { var m = $('.pdfmsg', box); m.textContent = text; m.classList.toggle('err', !!err); }
+  function pdfRun(form, box, lines) {
+    var L = tidyLines(lines), kind = form.id, parsed = pdfParse(kind, L);
+    if (parsed.chars < 30) return pdfSay(box, 'PDF에서 글자를 찾지 못했습니다. 스캔본이나 사진으로 만든 PDF는 읽을 수 없습니다. 한글(HWP)에서 [파일 → PDF로 저장하기]로 만든 파일을 올려 주세요.', true);
+    if (parsed.wrong) return pdfSay(box, kind === 'plan' ? '합의 안내서 PDF 같습니다. 위쪽 [합의 안내서] 탭에서 올려 주세요.' : '이용계획서 PDF 같습니다. 위쪽 [이용계획서] 탭에서 올려 주세요.', true);
+    var n = Object.keys(parsed.main).length + Object.keys(parsed.kids).length;
+    if (!n) return pdfSay(box, 'PDF는 열었지만 채울 수 있는 내용을 찾지 못했습니다. 2026 지침 서식으로 작성한 파일인지 확인해 주세요. 직접 입력하셔도 됩니다.', true);
+    var r = pdfApply(form, parsed);
+    if (!r) return pdfSay(box, 'PDF 채우기를 취소했습니다.', false);
+    pdfSay(box, '✅ PDF에서 ' + r.fields + '칸' + (r.rows ? ', 표 ' + r.rows + '줄' : '') + '을 채웠습니다. 노란색 칸이 PDF에서 가져온 내용입니다. 오타나 빠진 곳이 없는지 확인하고 고친 뒤 제출해 주세요.'
+      + (kind === 'plan' ? ' (현재 이용서비스·바우처 표, 욕구사정, 증빙서류는 직접 입력해 주세요.)' : ''), false);
+  }
+  $$('.pdfbox').forEach(function (box) {
+    var form = box.closest('form'), inp = $('.pdfin', box);
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0]; inp.value = '';
+      if (!f) return;
+      if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return pdfSay(box, 'PDF 파일만 올릴 수 있습니다. 한글 파일은 [파일 → PDF로 저장하기]로 바꿔서 올려 주세요.', true);
+      if (f.size > 20 * 1024 * 1024) return pdfSay(box, '20MB가 넘는 PDF는 읽을 수 없습니다.', true);
+      pdfSay(box, f.name + ' 읽는 중… (처음 한 번은 몇 초 걸립니다)', false);
+      var rd = new FileReader();
+      rd.onload = function () {
+        pdfLines(new Uint8Array(rd.result)).then(function (lines) {
+          try { pdfRun(form, box, lines); } catch (e) { pdfSay(box, '내용을 채우다 문제가 생겼습니다: ' + e.message + ' — 직접 입력해 주세요.', true); }
+        }, function (e) { pdfSay(box, (e && e.name === 'PasswordException') ? '암호가 걸린 PDF는 읽을 수 없습니다.' : ((e && e.message) || 'PDF를 열지 못했습니다.'), true); });
+      };
+      rd.onerror = function () { pdfSay(box, '파일을 읽지 못했습니다.', true); };
+      rd.readAsArrayBuffer(f);
+    });
+    // 고치면 노란 표시를 지움
+    form.addEventListener('input', function (e) { var t = e.target; t.classList.remove('pdf-filled'); var o = t.closest && t.closest('.opts'); if (o) o.classList.remove('pdf-filled'); });
+    form.addEventListener('change', function (e) { var t = e.target; if (t.classList.contains('pdfin')) return; t.classList.remove('pdf-filled'); var o = t.closest && t.closest('.opts'); if (o) o.classList.remove('pdf-filled'); });
+  });
+  // 미리보기 검사용: 칸 목록(문자열 배열)의 줄들을 넣어 결과를 확인
+  if (window.__mock) {
+    var fake = function (rows) { return rows.map(function (r, i) { return { page: 0, y: 1000 - i * 20, cells: r.map(function (c, j) { return typeof c === 'string' ? { s: c, x: j * 100, x2: j * 100 + 90 } : c; }) }; }); };
+    window.__pdfParse = function (kind, rows) { return pdfParse(kind, tidyLines(fake(rows))); };
+    window.__pdfRun = function (kind, rows) { pdfRun($('#' + kind), $('#' + kind + ' .pdfbox'), fake(rows)); };
+    window.__pdfReal = function (kind, buf) { return pdfLines(buf).then(function (lines) { var L = tidyLines(lines); return { text: L.map(function (l) { return l.cells.map(function (c) { return c.s; }).join(' | '); }), parsed: pdfParse(kind, L) }; }); };
+  }
 
   // ---------- 급여기준표 불러오기 ----------
   google.script.run.withSuccessHandler(function (cfg) {

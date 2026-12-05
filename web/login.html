@@ -120,11 +120,11 @@
     .region-sel { min-height:38px !important; max-width:130px !important; font-size:15px !important; }
     /* 메뉴는 화면 아래 고정 탭으로 */
     .gnb .menu { position:fixed; left:0; right:0; bottom:0; height:auto !important; z-index:60; background:#fff; border-top:1px solid var(--line,#e1ebf5);
-                 display:grid !important; grid-template-columns:repeat(6,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
+                 display:grid !important; grid-template-columns:repeat(7,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
                  box-shadow:0 -4px 16px rgba(48,120,190,.10); }
     .gnb .menu > li { height:auto !important; justify-content:center; }
-    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 2px 12px !important; font-size:13px !important;
-                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.5px; white-space:nowrap; }
+    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 1px 12px !important; font-size:12px !important;
+                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.6px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
     .gnb .menu > li > a.active { border-top-color:var(--accent,#1a73c9) !important; color:var(--accent,#1a73c9) !important; font-weight:800; background:var(--sky-soft,#eff8ff); }
     .gnb .mega { display:none !important; }
     body:has(.gnb) main { padding:14px 12px 110px !important; }

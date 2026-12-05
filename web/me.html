@@ -104,6 +104,134 @@
   dd { word-break:keep-all; overflow-wrap:break-word; }
   @media (max-width:520px) { .tabs { border-radius:18px; } }
 </style>
+<!-- ===== 양식 내려받기 (FORMS-START) ===== -->
+<style id="pb-forms">
+  .pbf-list { list-style:none; margin:8px 0 0; padding:0; }
+  .pbf-list li { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line,#e1ebf5); }
+  .pbf-list li:last-child { border-bottom:0; }
+  .pbf-ico { flex:none; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:#fff; background:#1a73c9; }
+  .pbf-ico.hwp { background:#1e88e5; } .pbf-ico.pdf { background:#d93025; } .pbf-ico.xls { background:#188038; } .pbf-ico.doc { background:#3f51b5; } .pbf-ico.etc { background:#78909c; }
+  .pbf-name { flex:1; min-width:0; }
+  .pbf-name b { display:block; word-break:keep-all; overflow-wrap:anywhere; }
+  .pbf-name small { color:var(--muted,#666); font-size:13px; }
+  .pbf-btns { display:flex; gap:6px; flex:none; }
+  .pbf-empty { color:var(--muted,#666); padding:16px 4px; }
+  .pbf-up { margin-top:14px; padding:14px; border:1px dashed #b9d4ee; border-radius:14px; background:var(--sky-soft,#eff8ff); }
+  .pbf-up .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .pbf-up input[type=text] { flex:1; min-width:180px; }
+  .pbf-msg { font-weight:700; margin-top:8px; min-height:20px; }
+  @media (max-width:640px) { .pbf-list li { flex-wrap:wrap; } .pbf-btns { width:100%; } .pbf-btns .btn { flex:1; } }
+</style>
+<script>
+window.PBForms = (function () {
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function size(n) { n = Number(n) || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+  function kind(name) {
+    var e = (String(name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+    if (/^hwpx?$/.test(e)) return ['hwp', '한글'];
+    if (e === 'pdf') return ['pdf', 'PDF'];
+    if (/^xlsx?$/.test(e)) return ['xls', '엑셀'];
+    if (/^docx?$/.test(e)) return ['doc', '워드'];
+    return ['etc', e.toUpperCase() || '파일'];
+  }
+  function save(name, mime, b64) {
+    var bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: mime || 'application/octet-stream' }));
+    var a = el('a', { href: url, download: name }); a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  }
+  function toB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { rej(new Error('파일을 읽지 못했습니다.')); };
+      r.readAsDataURL(file);
+    });
+  }
+  // box: 넣을 자리, o: { token: function(){}, admin: true/false, onAuthFail: fn }
+  function mount(box, o) {
+    o = o || {};
+    var tok = function () { return typeof o.token === 'function' ? o.token() : (o.token || ''); };
+    var fail = function (e, m) { if (o.onAuthFail && o.onAuthFail(e)) return; m.textContent = (e && e.message) || '처리하지 못했습니다.'; m.style.color = '#b42318'; };
+    box.textContent = '';
+    var ul = el('ul', { class: 'pbf-list' }), msg = el('div', { class: 'pbf-msg', role: 'status' });
+    box.appendChild(ul);
+    function load() {
+      ul.textContent = ''; ul.appendChild(el('li', { class: 'pbf-empty' }, '양식 목록을 불러오는 중…'));
+      google.script.run.withSuccessHandler(function (list) {
+        ul.textContent = '';
+        if (!list || !list.length) { ul.appendChild(el('li', { class: 'pbf-empty' }, o.admin ? '아직 올린 양식이 없습니다. 아래에서 올려 주세요.' : '아직 올라온 양식이 없습니다. 담당 주무관에게 문의해 주세요.')); return; }
+        list.forEach(function (f) {
+          var k = kind(f.name), li = el('li');
+          li.appendChild(el('div', { class: 'pbf-ico ' + k[0] }, k[1]));
+          var nm = el('div', { class: 'pbf-name' }); nm.appendChild(el('b', null, f.name));
+          nm.appendChild(el('small', null, (f.desc ? f.desc + ' · ' : '') + size(f.size) + ' · ' + f.updated));
+          li.appendChild(nm);
+          var bt = el('div', { class: 'pbf-btns' });
+          var dl = el('button', { type: 'button', class: 'btn primary' }, '내려받기');
+          dl.addEventListener('click', function () {
+            dl.disabled = true; dl.textContent = '받는 중…';
+            google.script.run.withSuccessHandler(function (r) {
+              dl.disabled = false; dl.textContent = '내려받기';
+              try { save(r.name, r.mime, r.data); msg.style.color = ''; msg.textContent = r.name + ' 을(를) 내려받았습니다. 휴대폰은 [다운로드] 폴더(파일 앱)에서 찾을 수 있습니다.'; }
+              catch (err) { msg.textContent = '내려받지 못했습니다. 휴대폰 앱 주소에서 다시 해 주세요.'; }
+            }).withFailureHandler(function (e) { dl.disabled = false; dl.textContent = '내려받기'; fail(e, msg); }).getFormFile(tok(), f.id);
+          });
+          bt.appendChild(dl);
+          if (o.admin) {
+            var del = el('button', { type: 'button', class: 'btn danger' }, '삭제');
+            del.addEventListener('click', function () {
+              if (!confirm(f.name + ' 양식을 지울까요? (구글 드라이브 휴지통으로 갑니다)')) return;
+              google.script.run.withSuccessHandler(function () { msg.style.color = ''; msg.textContent = f.name + ' 을(를) 지웠습니다.'; load(); })
+                .withFailureHandler(function (e) { fail(e, msg); }).deleteForm(tok(), f.id);
+            });
+            bt.appendChild(del);
+          }
+          li.appendChild(bt); ul.appendChild(li);
+        });
+      }).withFailureHandler(function (e) { ul.textContent = ''; fail(e, msg); }).listForms(tok());
+    }
+    if (o.admin) {
+      var up = el('div', { class: 'pbf-up' });
+      up.appendChild(el('b', null, '양식 올리기 (관리자)'));
+      up.appendChild(el('div', { class: 'note' }, '한글(hwp·hwpx)·PDF·워드·엑셀 파일, 20MB 이하. 여러 개를 한 번에 고를 수 있습니다. 올린 양식은 기관담당자·참여자 화면의 [양식 내려받기]에 바로 보입니다.'));
+      var row = el('div', { class: 'row' });
+      var fi = el('input', { type: 'file', multiple: '', accept: '.hwp,.hwpx,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.jpg,.jpeg,.png' });
+      var ds = el('input', { type: 'text', placeholder: '설명 (선택, 예: 서식2-1 이용계획서 성인용)' });
+      var go = el('button', { type: 'button', class: 'btn primary' }, '올리기');
+      row.appendChild(fi); row.appendChild(ds); row.appendChild(go); up.appendChild(row);
+      go.addEventListener('click', function () {
+        var files = Array.prototype.slice.call(fi.files || []);
+        if (!files.length) { msg.style.color = '#b42318'; msg.textContent = '올릴 파일을 골라 주세요.'; return; }
+        go.disabled = true; msg.style.color = ''; var done = 0, bad = [];
+        (function next(i) {
+          if (i >= files.length) { go.disabled = false; fi.value = ''; ds.value = ''; msg.textContent = done + '개 올렸습니다.' + (bad.length ? ' 못 올린 파일: ' + bad.join(', ') : ''); load(); return; }
+          var f = files[i]; msg.textContent = '올리는 중… (' + (i + 1) + '/' + files.length + ') ' + f.name;
+          if (f.size > 20 * 1024 * 1024) { bad.push(f.name + '(20MB 초과)'); return next(i + 1); }
+          toB64(f).then(function (b64) {
+            google.script.run.withSuccessHandler(function () { done++; next(i + 1); })
+              .withFailureHandler(function (e) { bad.push(f.name + '(' + ((e && e.message) || '오류') + ')'); next(i + 1); })
+              .uploadForm(tok(), { name: f.name, mime: f.type, data: b64, desc: ds.value.trim() });
+          }, function () { bad.push(f.name); next(i + 1); });
+        })(0);
+      });
+      box.appendChild(up);
+    }
+    box.appendChild(msg);
+    load();
+    return { reload: load };
+  }
+  return { mount: mount };
+})();
+</script>
+<!-- FORMS-END -->
 <!-- ===== 모바일 전용 디자인 (MOBILE-START) ===== -->
 <style id="pb-mobile">
   html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
@@ -159,11 +287,11 @@
     .region-sel { min-height:38px !important; max-width:130px !important; font-size:15px !important; }
     /* 메뉴는 화면 아래 고정 탭으로 */
     .gnb .menu { position:fixed; left:0; right:0; bottom:0; height:auto !important; z-index:60; background:#fff; border-top:1px solid var(--line,#e1ebf5);
-                 display:grid !important; grid-template-columns:repeat(6,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
+                 display:grid !important; grid-template-columns:repeat(7,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
                  box-shadow:0 -4px 16px rgba(48,120,190,.10); }
     .gnb .menu > li { height:auto !important; justify-content:center; }
-    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 2px 12px !important; font-size:13px !important;
-                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.5px; white-space:nowrap; }
+    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 1px 12px !important; font-size:12px !important;
+                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.6px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
     .gnb .menu > li > a.active { border-top-color:var(--accent,#1a73c9) !important; color:var(--accent,#1a73c9) !important; font-weight:800; background:var(--sky-soft,#eff8ff); }
     .gnb .mega { display:none !important; }
     body:has(.gnb) main { padding:14px 12px 110px !important; }
@@ -350,6 +478,10 @@
         <p class="msg" id="o_msg" role="status"></p>
       </form>
     </section>
+    <details class="card" id="formsCard">
+      <summary><b>📥 양식 내려받기</b> <span class="meta" style="display:inline">이의신청서 등 서식 파일</span></summary>
+      <div id="formsBox"></div>
+    </details>
   </div>
   <datalist id="rels"><option>부</option><option>모</option><option>배우자</option><option>자녀</option><option>형제</option><option>자매</option><option>후견인</option><option>활동지원사</option></datalist>
 </main>
@@ -382,6 +514,8 @@
         getMyRecords: function () { setTimeout(function () { ok(JSON.parse(JSON.stringify(MOCK))); }, 200); },
         getLoginUrl: function () { setTimeout(function () { ok('#login'); }, 50); },
         logout: function () { setTimeout(function () { ok({ ok: true }); }, 50); },
+        listForms: function () { setTimeout(function () { ok([{ id: 'f1', name: '2026 개인예산제 지침 서식(한글 파일).hwp', size: 1490000, desc: '서식 모음', updated: '2026-12-05' }]); }, 150); },
+        getFormFile: function () { setTimeout(function () { ok({ name: 'sample.txt', mime: 'text/plain', data: btoa('sample') }); }, 150); },
         changePassword: function (t, o) { setTimeout(function () { o === 'test1234' ? ok({ ok: true }) : fail(new Error('지금 비밀번호가 맞지 않습니다.')); }, 100); },
         submitObjection: function (t, d, files) { window.__lastObj = { d: d, files: files }; setTimeout(function () {
           MOCK.objections.push({ '접수번호': 'O-20261205-002', '접수일시': '2026-12-05 12:00:00', '처리상태': '접수', '관련접수번호': d['관련접수번호'], '이의신청사유': d['이의신청사유'] });
@@ -538,6 +672,9 @@
     $$('.pane').forEach(function (p) { p.classList.toggle('hide', p.id !== t); });
   }
   $$('.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+  $('#formsCard').addEventListener('toggle', function () {
+    if (this.open && !this.dataset.on && window.PBForms) { this.dataset.on = '1'; PBForms.mount($('#formsBox'), { token: function () { return TOKEN; }, onAuthFail: authFail }); }
+  });
   function openObjection(id) {
     showTab('objection');
     $('#o_ref').value = id || '';

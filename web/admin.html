@@ -136,6 +136,19 @@
   .list-title { font-size:17px; margin:22px 0 8px; }
   .row-btns { display:flex; gap:6px; white-space:nowrap; }
   .row-btns .btn { padding:4px 10px; font-size:13px; }
+  .st-ctl { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; }
+  .st-ctl label { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:700; color:var(--muted); }
+  .st-ctl select { font:inherit; font-weight:400; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#fff; min-width:200px; }
+  .st-matrix td, .st-matrix th { white-space:nowrap; }
+  .st-matrix td.num small { display:block; color:var(--muted); font-size:12px; }
+  .st-matrix tr.tot td { font-weight:800; background:#f3f9ff; }
+  .st-matrix td.hot { background:#e3f1ff; }
+  .st-bar { display:grid; grid-template-columns:minmax(90px,30%) 1fr auto; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .st-bar:last-child { border-bottom:0; }
+  .st-bar .track { height:14px; background:#eef5fc; border-radius:999px; overflow:hidden; }
+  .st-bar .fill { height:100%; background:linear-gradient(90deg,#5bb6ff,#1a73c9); border-radius:999px; }
+  .st-bar b { font-variant-numeric:tabular-nums; }
+  .st-bar small { color:var(--muted); display:block; font-size:12px; }
   .btn.danger, .row-btns .btn.danger { color:#b42318; border-color:#f3c4bf; }
   .btn.danger:hover { background:#fdecea; color:#b42318; border-color:#b42318; }
 
@@ -209,6 +222,134 @@
   tr.sel td { background:var(--sky-soft) !important; }
   #regionTable td:first-child { cursor:pointer; color:var(--accent); font-weight:800; white-space:nowrap; }
 </style>
+<!-- ===== 양식 내려받기 (FORMS-START) ===== -->
+<style id="pb-forms">
+  .pbf-list { list-style:none; margin:8px 0 0; padding:0; }
+  .pbf-list li { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line,#e1ebf5); }
+  .pbf-list li:last-child { border-bottom:0; }
+  .pbf-ico { flex:none; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:#fff; background:#1a73c9; }
+  .pbf-ico.hwp { background:#1e88e5; } .pbf-ico.pdf { background:#d93025; } .pbf-ico.xls { background:#188038; } .pbf-ico.doc { background:#3f51b5; } .pbf-ico.etc { background:#78909c; }
+  .pbf-name { flex:1; min-width:0; }
+  .pbf-name b { display:block; word-break:keep-all; overflow-wrap:anywhere; }
+  .pbf-name small { color:var(--muted,#666); font-size:13px; }
+  .pbf-btns { display:flex; gap:6px; flex:none; }
+  .pbf-empty { color:var(--muted,#666); padding:16px 4px; }
+  .pbf-up { margin-top:14px; padding:14px; border:1px dashed #b9d4ee; border-radius:14px; background:var(--sky-soft,#eff8ff); }
+  .pbf-up .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .pbf-up input[type=text] { flex:1; min-width:180px; }
+  .pbf-msg { font-weight:700; margin-top:8px; min-height:20px; }
+  @media (max-width:640px) { .pbf-list li { flex-wrap:wrap; } .pbf-btns { width:100%; } .pbf-btns .btn { flex:1; } }
+</style>
+<script>
+window.PBForms = (function () {
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function size(n) { n = Number(n) || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+  function kind(name) {
+    var e = (String(name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+    if (/^hwpx?$/.test(e)) return ['hwp', '한글'];
+    if (e === 'pdf') return ['pdf', 'PDF'];
+    if (/^xlsx?$/.test(e)) return ['xls', '엑셀'];
+    if (/^docx?$/.test(e)) return ['doc', '워드'];
+    return ['etc', e.toUpperCase() || '파일'];
+  }
+  function save(name, mime, b64) {
+    var bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: mime || 'application/octet-stream' }));
+    var a = el('a', { href: url, download: name }); a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  }
+  function toB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { rej(new Error('파일을 읽지 못했습니다.')); };
+      r.readAsDataURL(file);
+    });
+  }
+  // box: 넣을 자리, o: { token: function(){}, admin: true/false, onAuthFail: fn }
+  function mount(box, o) {
+    o = o || {};
+    var tok = function () { return typeof o.token === 'function' ? o.token() : (o.token || ''); };
+    var fail = function (e, m) { if (o.onAuthFail && o.onAuthFail(e)) return; m.textContent = (e && e.message) || '처리하지 못했습니다.'; m.style.color = '#b42318'; };
+    box.textContent = '';
+    var ul = el('ul', { class: 'pbf-list' }), msg = el('div', { class: 'pbf-msg', role: 'status' });
+    box.appendChild(ul);
+    function load() {
+      ul.textContent = ''; ul.appendChild(el('li', { class: 'pbf-empty' }, '양식 목록을 불러오는 중…'));
+      google.script.run.withSuccessHandler(function (list) {
+        ul.textContent = '';
+        if (!list || !list.length) { ul.appendChild(el('li', { class: 'pbf-empty' }, o.admin ? '아직 올린 양식이 없습니다. 아래에서 올려 주세요.' : '아직 올라온 양식이 없습니다. 담당 주무관에게 문의해 주세요.')); return; }
+        list.forEach(function (f) {
+          var k = kind(f.name), li = el('li');
+          li.appendChild(el('div', { class: 'pbf-ico ' + k[0] }, k[1]));
+          var nm = el('div', { class: 'pbf-name' }); nm.appendChild(el('b', null, f.name));
+          nm.appendChild(el('small', null, (f.desc ? f.desc + ' · ' : '') + size(f.size) + ' · ' + f.updated));
+          li.appendChild(nm);
+          var bt = el('div', { class: 'pbf-btns' });
+          var dl = el('button', { type: 'button', class: 'btn primary' }, '내려받기');
+          dl.addEventListener('click', function () {
+            dl.disabled = true; dl.textContent = '받는 중…';
+            google.script.run.withSuccessHandler(function (r) {
+              dl.disabled = false; dl.textContent = '내려받기';
+              try { save(r.name, r.mime, r.data); msg.style.color = ''; msg.textContent = r.name + ' 을(를) 내려받았습니다. 휴대폰은 [다운로드] 폴더(파일 앱)에서 찾을 수 있습니다.'; }
+              catch (err) { msg.textContent = '내려받지 못했습니다. 휴대폰 앱 주소에서 다시 해 주세요.'; }
+            }).withFailureHandler(function (e) { dl.disabled = false; dl.textContent = '내려받기'; fail(e, msg); }).getFormFile(tok(), f.id);
+          });
+          bt.appendChild(dl);
+          if (o.admin) {
+            var del = el('button', { type: 'button', class: 'btn danger' }, '삭제');
+            del.addEventListener('click', function () {
+              if (!confirm(f.name + ' 양식을 지울까요? (구글 드라이브 휴지통으로 갑니다)')) return;
+              google.script.run.withSuccessHandler(function () { msg.style.color = ''; msg.textContent = f.name + ' 을(를) 지웠습니다.'; load(); })
+                .withFailureHandler(function (e) { fail(e, msg); }).deleteForm(tok(), f.id);
+            });
+            bt.appendChild(del);
+          }
+          li.appendChild(bt); ul.appendChild(li);
+        });
+      }).withFailureHandler(function (e) { ul.textContent = ''; fail(e, msg); }).listForms(tok());
+    }
+    if (o.admin) {
+      var up = el('div', { class: 'pbf-up' });
+      up.appendChild(el('b', null, '양식 올리기 (관리자)'));
+      up.appendChild(el('div', { class: 'note' }, '한글(hwp·hwpx)·PDF·워드·엑셀 파일, 20MB 이하. 여러 개를 한 번에 고를 수 있습니다. 올린 양식은 기관담당자·참여자 화면의 [양식 내려받기]에 바로 보입니다.'));
+      var row = el('div', { class: 'row' });
+      var fi = el('input', { type: 'file', multiple: '', accept: '.hwp,.hwpx,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.jpg,.jpeg,.png' });
+      var ds = el('input', { type: 'text', placeholder: '설명 (선택, 예: 서식2-1 이용계획서 성인용)' });
+      var go = el('button', { type: 'button', class: 'btn primary' }, '올리기');
+      row.appendChild(fi); row.appendChild(ds); row.appendChild(go); up.appendChild(row);
+      go.addEventListener('click', function () {
+        var files = Array.prototype.slice.call(fi.files || []);
+        if (!files.length) { msg.style.color = '#b42318'; msg.textContent = '올릴 파일을 골라 주세요.'; return; }
+        go.disabled = true; msg.style.color = ''; var done = 0, bad = [];
+        (function next(i) {
+          if (i >= files.length) { go.disabled = false; fi.value = ''; ds.value = ''; msg.textContent = done + '개 올렸습니다.' + (bad.length ? ' 못 올린 파일: ' + bad.join(', ') : ''); load(); return; }
+          var f = files[i]; msg.textContent = '올리는 중… (' + (i + 1) + '/' + files.length + ') ' + f.name;
+          if (f.size > 20 * 1024 * 1024) { bad.push(f.name + '(20MB 초과)'); return next(i + 1); }
+          toB64(f).then(function (b64) {
+            google.script.run.withSuccessHandler(function () { done++; next(i + 1); })
+              .withFailureHandler(function (e) { bad.push(f.name + '(' + ((e && e.message) || '오류') + ')'); next(i + 1); })
+              .uploadForm(tok(), { name: f.name, mime: f.type, data: b64, desc: ds.value.trim() });
+          }, function () { bad.push(f.name); next(i + 1); });
+        })(0);
+      });
+      box.appendChild(up);
+    }
+    box.appendChild(msg);
+    load();
+    return { reload: load };
+  }
+  return { mount: mount };
+})();
+</script>
+<!-- FORMS-END -->
 <!-- ===== 모바일 전용 디자인 (MOBILE-START) ===== -->
 <style id="pb-mobile">
   html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
@@ -264,11 +405,11 @@
     .region-sel { min-height:38px !important; max-width:130px !important; font-size:15px !important; }
     /* 메뉴는 화면 아래 고정 탭으로 */
     .gnb .menu { position:fixed; left:0; right:0; bottom:0; height:auto !important; z-index:60; background:#fff; border-top:1px solid var(--line,#e1ebf5);
-                 display:grid !important; grid-template-columns:repeat(6,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
+                 display:grid !important; grid-template-columns:repeat(7,1fr); gap:0 !important; padding:0 0 env(safe-area-inset-bottom) !important; margin:0 !important;
                  box-shadow:0 -4px 16px rgba(48,120,190,.10); }
     .gnb .menu > li { height:auto !important; justify-content:center; }
-    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 2px 12px !important; font-size:13px !important;
-                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.5px; white-space:nowrap; }
+    .gnb .menu > li > a { height:auto !important; width:100%; justify-content:center; text-align:center; padding:12px 1px 12px !important; font-size:12px !important;
+                          border-bottom:0 !important; border-top:3px solid transparent; color:#555; letter-spacing:-0.6px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
     .gnb .menu > li > a.active { border-top-color:var(--accent,#1a73c9) !important; color:var(--accent,#1a73c9) !important; font-weight:800; background:var(--sky-soft,#eff8ff); }
     .gnb .mega { display:none !important; }
     body:has(.gnb) main { padding:14px 12px 110px !important; }
@@ -431,9 +572,14 @@
           <a href="#objection"><b>미처리 이의신청</b><span>참여자가 낸 이의신청 중 결정 전</span></a>
           <a href="#objection/all"><b>전체 이의신청</b><span>결정 결과까지 모두 보기</span></a>
         </div></div></li>
+      <li><a href="#stats" data-nav="stats">통계</a>
+        <div class="mega"><div class="mega-in">
+          <a href="#stats"><b>이용 통계</b><span>어떤 항목에 얼마를 쓰는지 · 나이·연령대·장애유형·장애정도별</span></a>
+        </div></div></li>
       <li><a href="#settings" data-nav="settings">설정</a>
         <div class="mega"><div class="mega-in">
           <a href="#users"><b>권한 관리</b><span>기관담당자·참여자·관리자 계정</span></a>
+          <a href="#settings"><b>양식 관리</b><span>서식 파일 올리기·내려받기</span></a>
           <a href="#" data-open="sheetUrl"><b>구글 시트 열기</b><span>원본 데이터·급여기준표 (시트 주인만)</span></a>
           <a href="#settings"><b>업무판 안내</b><span>판별 사용법과 점검 기준</span></a>
         </div></div></li>
@@ -572,9 +718,41 @@
     <datalist id="regionList"></datalist>
   </section>
 
+  <!-- 통계 -->
+  <section class="page" id="p-stats">
+    <h1>이용 통계</h1>
+    <p class="sub">참여자들이 어떤 항목에 얼마를 쓰는지 나이·연령대·장애유형·장애정도별로 봅니다. 맨 위 <b>지역 선택</b>을 따릅니다. 대상자마다 가장 최근 이용계획서의 정보(생년월일·장애유형·장애정도)를 씁니다.</p>
+    <div class="card">
+      <div class="st-ctl">
+        <label>무엇을 셀까요
+          <select id="stBasis"><option value="plan">계획 금액 (이용계획서 할당예산)</option><option value="use">실제 사용 금액 (정산 청구 사용내역)</option></select></label>
+        <label>무엇으로 나눌까요
+          <select id="stBy"><option value="ageband">연령대 (10세 단위)</option><option value="life">생애주기 (아동·청년·중장년·노년)</option><option value="age">나이 (만 나이)</option><option value="dtype">장애유형 (주장애)</option><option value="dlevel">장애정도</option><option value="sex">성별</option></select></label>
+        <label>항목 단위
+          <select id="stLevel"><option value="big">대분류</option><option value="mid">중분류</option></select></label>
+        <button class="btn" type="button" id="stCsv">엑셀(CSV)로 받기</button>
+      </div>
+      <div class="kpis" id="stKpis" style="margin:14px 0 0"></div>
+    </div>
+    <div class="card">
+      <h2 id="stMatrixH">그룹별 · 항목별 금액</h2>
+      <p class="note" style="margin-top:-6px">칸 안: 금액 · (이용자 수). 오른쪽 끝은 그룹 합계와 1인 평균입니다.</p>
+      <div class="tbl-wrap"><table id="stMatrix" class="st-matrix"></table></div>
+    </div>
+    <div class="row2">
+      <div class="card"><h2>항목별 순위</h2><div id="stRank"></div></div>
+      <div class="card"><h2 id="stAvgH">그룹별 1인 평균 금액</h2><div id="stBars"></div></div>
+    </div>
+  </section>
+
   <!-- 설정 -->
   <section class="page" id="p-settings">
     <h1>설정 · 안내</h1>
+    <div class="card" id="formsCard">
+      <h2>양식 관리 · 내려받기</h2>
+      <p class="note">여기에 올린 서식 파일은 기관담당자 화면의 <b>[양식 내려받기]</b> 탭과 참여자 화면 아래쪽에 바로 보입니다. 파일은 구글 드라이브 '개인예산제_양식(업무판)' 폴더에 저장되며, 받는 사람은 구글 로그인 없이 내려받습니다.</p>
+      <div id="formsBox"></div>
+    </div>
     <div class="card">
       <h2>바로가기</h2>
       <p><a class="btn primary" href="#" data-open="sheetUrl">구글 시트 열기</a> <a class="btn" href="#" data-open="loginUrl">로그인 화면 열기</a> <button class="btn" type="button" data-copy="loginUrl">로그인 링크 복사</button></p>
@@ -627,9 +805,9 @@
   if (typeof google === 'undefined' || !google.script) {
     var M = {
       '이용계획서': [
-        { '접수번호': 'P-20260601-001', '접수일시': '2026-06-01 10:12:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '생년월일': '1990-01-01', '서식종류': '성인용', '구분': '신규', '개인예산_월한도액': '622,400', '개인예산_총한도액': '3,734,400', '할당예산_합계': '3,700,000', '본인부담금_월금액': 50000, '본인부담금_납부계좌번호': '123-456-789012' },
-        { '접수번호': 'P-20260603-002', '접수일시': '2026-06-03 14:30:00', '처리상태': '검토중', '처리메모': '', '지역': '마포구', '기관명': '다라발달센터', '성명': '이영희', '생년월일': '2012-05-05', '서식종류': '아동·청소년용(보호자 응답)', '구분': '신규', '개인예산_월한도액': '48,000', '개인예산_총한도액': '288,000', '할당예산_합계': '288,000', '본인부담금_월금액': '', '본인부담금_납부계좌번호': '' },
-        { '접수번호': 'P-20260605-003', '접수일시': '2026-06-05 09:00:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '박민수', '생년월일': '1985-03-03', '서식종류': '성인용', '구분': '신규', '개인예산_월한도액': '311,200', '개인예산_총한도액': '1,867,200', '할당예산_합계': '1,800,000', '본인부담금_월금액': 20000, '본인부담금_납부계좌번호': '333-22-1111' }
+        { '접수번호': 'P-20260601-001', '접수일시': '2026-06-01 10:12:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '생년월일': '1990-01-01', '성별': '남', '주장애유형': '지체', '장애정도': '심한 장애인', '서식종류': '성인용', '구분': '신규', '개인예산_월한도액': '622,400', '개인예산_총한도액': '3,734,400', '할당예산_합계': '3,700,000', '본인부담금_월금액': 50000, '본인부담금_납부계좌번호': '123-456-789012' },
+        { '접수번호': 'P-20260603-002', '접수일시': '2026-06-03 14:30:00', '처리상태': '검토중', '처리메모': '', '지역': '마포구', '기관명': '다라발달센터', '성명': '이영희', '생년월일': '2012-05-05', '성별': '여', '주장애유형': '자폐성', '장애정도': '심한 장애인', '서식종류': '아동·청소년용(보호자 응답)', '구분': '신규', '개인예산_월한도액': '48,000', '개인예산_총한도액': '288,000', '할당예산_합계': '288,000', '본인부담금_월금액': '', '본인부담금_납부계좌번호': '' },
+        { '접수번호': 'P-20260605-003', '접수일시': '2026-06-05 09:00:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '박민수', '생년월일': '1985-03-03', '성별': '남', '주장애유형': '시각', '장애정도': '심하지 않은 장애인', '서식종류': '성인용', '구분': '신규', '개인예산_월한도액': '311,200', '개인예산_총한도액': '1,867,200', '할당예산_합계': '1,800,000', '본인부담금_월금액': 20000, '본인부담금_납부계좌번호': '333-22-1111' }
       ],
       '합의안내서': [
         { '접수번호': 'A-20260610-001', '접수일시': '2026-06-10 11:00:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '구분': '신규', '대상자번호': 'K-01', '한도액_월': 622400, '한도액_총': 3734400, '할당예산_합계': '3,700,000', '본인부담금_월금액': 50000, '본인부담금납부계좌': '123456789012', '계획수립일': '2026-06-01', '서비스시작일': '2026-07-01', '서비스종결일': '2026-12-31', '안내일': '2026-06-10', '옹호기관명': '○○옹호기관', '옹호기관연락처': '02-000-0000' },
@@ -643,7 +821,9 @@
       '이용계획_서비스': [
         { '접수번호': 'P-20260601-001', '대분류': '신체적 건강', '중분류': '건강증진', '서비스 내용': '수영 강습', '할당예산(원)': '1,200,000' },
         { '접수번호': 'P-20260601-001', '대분류': '일상생활', '중분류': '이동지원', '서비스 내용': '장애인 콜택시', '할당예산(원)': '2,500,000' },
-        { '접수번호': 'P-20260603-002', '대분류': '보육 및 교육', '중분류': '보육 및 교육 지원 물품 및 서비스', '서비스 내용': '학습 태블릿', '할당예산(원)': '288,000' }
+        { '접수번호': 'P-20260603-002', '대분류': '보육 및 교육', '중분류': '보육 및 교육 지원 물품 및 서비스', '서비스 내용': '학습 태블릿', '할당예산(원)': '288,000' },
+        { '접수번호': 'P-20260605-003', '대분류': '일상생활', '중분류': '장애인보조기기', '서비스 내용': '점자 단말기', '할당예산(원)': '1,000,000' },
+        { '접수번호': 'P-20260605-003', '대분류': '신체적 건강', '중분류': '건강증진', '서비스 내용': '헬스장', '할당예산(원)': '800,000' }
       ],
       '합의안내서_서비스': [
         { '접수번호': 'A-20260610-001', '대분류': '신체적 건강', '중분류': '건강증진', '서비스 내용': '수영 강습', '할당예산(원)': '1,200,000' },
@@ -695,6 +875,10 @@
           deleteUser: function (t, id) { setTimeout(function () { MOCK_USERS = MOCK_USERS.filter(function (u) { return u.id !== id; }); ok({ ok: true, id: id }); }, 150); },
           resetPassword: function () { setTimeout(function () { ok({ ok: true, tempPassword: 'Zyxw9vUt8s12' }); }, 150); },
           logout: function () { setTimeout(function () { ok({ ok: true }); }, 50); },
+          listForms: function () { setTimeout(function () { ok([{ id: 'f1', name: '2026 개인예산제 지침 서식(한글 파일).hwp', size: 1490000, desc: '서식 모음', updated: '2026-12-05' }]); }, 150); },
+          getFormFile: function () { setTimeout(function () { ok({ name: 'sample.txt', mime: 'text/plain', data: btoa('sample') }); }, 150); },
+          uploadForm: function () { setTimeout(function () { ok({ ok: true }); }, 150); },
+          deleteForm: function () { setTimeout(function () { ok({ ok: true }); }, 150); },
           getLoginUrl: function () { setTimeout(function () { ok('#login'); }, 50); }
         };
       }
@@ -849,15 +1033,155 @@
     return { lines: lines, files: files, card: card, direct: direct, total: card + direct, flags: flags, plan: plan, limit: limit, used: used };
   }
 
+  // ---------- 이용 통계 ----------
+  var NOINFO = '미기재';
+  function ageOf(birth) {
+    var m = s(birth).match(/(\d{4})\D*(\d{1,2})\D*(\d{1,2})/);
+    if (!m) return null;
+    var t = new Date(), a = t.getFullYear() - Number(m[1]);
+    if (t.getMonth() + 1 < Number(m[2]) || (t.getMonth() + 1 === Number(m[2]) && t.getDate() < Number(m[3]))) a--;
+    return a >= 0 && a < 120 ? a : null;
+  }
+  function personGroup(plan, by) {
+    if (!plan) return NOINFO;
+    var a = ageOf(plan['생년월일']);
+    if (by === 'age') return a == null ? NOINFO : a + '세';
+    if (by === 'ageband') return a == null ? NOINFO : a >= 70 ? '70세 이상' : (Math.floor(a / 10) * 10) + '~' + (Math.floor(a / 10) * 10 + 9) + '세';
+    if (by === 'life') return a == null ? NOINFO : a < 19 ? '아동·청소년 (0~18세)' : a < 35 ? '청년 (19~34세)' : a < 65 ? '중장년 (35~64세)' : '노년 (65세 이상)';
+    if (by === 'dtype') return s(plan['주장애유형']).replace(/장애$/, '') || NOINFO;
+    if (by === 'dlevel') { var d = s(plan['장애정도']); return /않/.test(d) ? '심하지 않은 장애인' : /심한/.test(d) ? '심한 장애인' : d || NOINFO; }
+    if (by === 'sex') return s(plan['성별']) || NOINFO;
+    return NOINFO;
+  }
+  function groupOrder(by, keys) {
+    var w = function (k) {
+      if (k === NOINFO) return 1e9;
+      var m = k.match(/^(\d+)/); if (m) return Number(m[1]);
+      if (by === 'life') return ['아동', '청년', '중장년', '노년'].findIndex(function (x) { return k.indexOf(x) === 0; });
+      if (by === 'dlevel') return /않/.test(k) ? 2 : 1;
+      return 0;
+    };
+    return keys.sort(function (a, b) { return (w(a) - w(b)) || a.localeCompare(b, 'ko'); });
+  }
+  // 통계에 쓸 줄: [{person, group, item, amt}]
+  function statLines(basis, by, level) {
+    var lines = [], pick = function (r) { return level === 'mid' ? (s(r['중분류']) || s(r['대분류']) || '기타') : (s(r['대분류']) || '기타'); };
+    if (basis === 'plan') {
+      // 대상자마다 가장 최근 이용계획서 한 건만 (변경 계획서가 있으면 그것으로)
+      var latest = {};
+      S('이용계획서').forEach(function (p) {
+        if (/반려/.test(s(p['처리상태']))) return;
+        var k = s(p['성명']) + '|' + s(p['생년월일']) + '|' + s(p['기관명']);
+        if (!latest[k] || s(p['접수일시']) > s(latest[k]['접수일시'])) latest[k] = p;
+      });
+      Object.keys(latest).forEach(function (k) {
+        var p = latest[k], g = personGroup(p, by);
+        kids('이용계획_서비스', p['접수번호']).forEach(function (r) {
+          var amt = num(r['할당예산(원)']); if (!amt) return;
+          lines.push({ person: k, group: g, item: pick(r), amt: amt });
+        });
+      });
+    } else {
+      S('정산청구').forEach(function (c) {
+        if (/반려/.test(s(c['처리상태']))) return;
+        var plan = latestPlan(c['성명'], c['기관명'], c['생년월일']);
+        var k = s(c['성명']) + '|' + s(plan ? plan['생년월일'] : c['생년월일']) + '|' + s(c['기관명']), g = personGroup(plan, by);
+        kids('정산_사용내역', c['접수번호']).forEach(function (r) {
+          var amt = num(r['금액(원)']); if (!amt) return;
+          lines.push({ person: k, group: g, item: pick(r), amt: amt });
+        });
+      });
+    }
+    return lines;
+  }
+  var STAT = null;
+  function renderStats() {
+    var basis = $('#stBasis').value, by = $('#stBy').value, level = $('#stLevel').value;
+    var byName = $('#stBy').selectedOptions[0].textContent.replace(/\s*\(.*\)$/, '');
+    var lines = statLines(basis, by, level);
+    var groups = {}, items = {}, cell = {}, gPeople = {}, iPeople = {}, total = 0, people = {};
+    lines.forEach(function (l) {
+      groups[l.group] = (groups[l.group] || 0) + l.amt; items[l.item] = (items[l.item] || 0) + l.amt; total += l.amt;
+      var ck = l.group + '\u0001' + l.item; cell[ck] = cell[ck] || { amt: 0, p: {} }; cell[ck].amt += l.amt; cell[ck].p[l.person] = 1;
+      (gPeople[l.group] = gPeople[l.group] || {})[l.person] = 1; (iPeople[l.item] = iPeople[l.item] || {})[l.person] = 1; people[l.person] = 1;
+    });
+    var gKeys = groupOrder(by, Object.keys(groups)), iKeys = Object.keys(items).sort(function (a, b) { return items[b] - items[a]; });
+    var nP = Object.keys(people).length, cnt = function (o) { return Object.keys(o || {}).length; };
+    var what = basis === 'plan' ? '계획 금액' : '실제 사용 금액';
+    kpi($('#stKpis'), [
+      { k: '대상 인원', v: nP + '명' },
+      { k: what + ' 합계', v: won(total) },
+      { k: '1인 평균', v: nP ? won(total / nP) : '-' },
+      { k: '가장 많이 쓴 항목', v: iKeys[0] ? iKeys[0] : '-' }
+    ]);
+    $('#stMatrixH').textContent = byName + '별 · ' + (level === 'mid' ? '중분류' : '대분류') + '별 ' + what;
+    $('#stAvgH').textContent = byName + '별 1인 평균 ' + what;
+    // 표
+    var max = 0; Object.keys(cell).forEach(function (k) { max = Math.max(max, cell[k].amt); });
+    var heads = [byName, { t: '인원', num: 1 }].concat(iKeys.map(function (i) { return { t: i, num: 1 }; })).concat([{ t: '합계', num: 1 }, { t: '1인 평균', num: 1 }]);
+    var rows = gKeys.map(function (g) {
+      var n = cnt(gPeople[g]);
+      return h('tr', null, h('td', null, h('b', null, g)), h('td', { class: 'num' }, n + '명'),
+        iKeys.map(function (i) {
+          var c = cell[g + '\u0001' + i];
+          if (!c) return h('td', { class: 'num' }, '-');
+          return h('td', { class: 'num' + (c.amt >= max * 0.6 && max ? ' hot' : '') }, won(c.amt), h('small', null, '(' + cnt(c.p) + '명)'));
+        }),
+        h('td', { class: 'num' }, h('b', null, won(groups[g]))), h('td', { class: 'num' }, n ? won(groups[g] / n) : '-'));
+    });
+    if (rows.length) rows.push(h('tr', { class: 'tot' }, h('td', null, '전체'), h('td', { class: 'num' }, nP + '명'),
+      iKeys.map(function (i) { return h('td', { class: 'num' }, won(items[i]), h('small', null, '(' + cnt(iPeople[i]) + '명)')); }),
+      h('td', { class: 'num' }, won(total)), h('td', { class: 'num' }, nP ? won(total / nP) : '-')));
+    table($('#stMatrix'), heads, rows, basis === 'plan' ? '아직 이용계획서의 서비스 계획(할당예산)이 없습니다.' : '아직 정산 청구 사용내역이 없습니다.');
+    // 항목 순위
+    var rk = $('#stRank'); rk.textContent = '';
+    if (!iKeys.length) rk.appendChild(h('p', { class: 'note' }, '자료가 없습니다.'));
+    iKeys.forEach(function (i, n) {
+      var pct = total ? items[i] / total * 100 : 0, ip = cnt(iPeople[i]);
+      rk.appendChild(h('div', { class: 'st-bar' }, h('span', null, (n + 1) + '. ' + i, h('small', null, ip + '명 · 1인 ' + won(ip ? items[i] / ip : 0))),
+        h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + pct.toFixed(1) + '%' })), h('b', null, won(items[i]), h('small', null, pct.toFixed(1) + '%'))));
+    });
+    // 그룹별 1인 평균
+    var bars = $('#stBars'); bars.textContent = '';
+    var avgs = gKeys.map(function (g) { var n = cnt(gPeople[g]); return { g: g, n: n, v: n ? groups[g] / n : 0 }; });
+    var amax = Math.max.apply(null, [1].concat(avgs.map(function (x) { return x.v; })));
+    if (!avgs.length) bars.appendChild(h('p', { class: 'note' }, '자료가 없습니다.'));
+    avgs.forEach(function (x) {
+      bars.appendChild(h('div', { class: 'st-bar' }, h('span', null, x.g, h('small', null, x.n + '명')),
+        h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + (x.v / amax * 100).toFixed(1) + '%' })), h('b', null, won(x.v))));
+    });
+    STAT = { heads: heads.map(function (x) { return x.t || x; }), gKeys: gKeys, iKeys: iKeys, cell: cell, groups: groups, gPeople: gPeople, items: items, total: total, nP: nP, name: byName, what: what };
+  }
+  ['#stBasis', '#stBy', '#stLevel'].forEach(function (id) { $(id).addEventListener('change', function () { if (DATA) renderStats(); }); });
+  $('#stCsv').addEventListener('click', function () {
+    if (!STAT) return;
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var n = function (o) { return Object.keys(o || {}).length; };
+    var out = [STAT.heads.map(q).join(',')];
+    STAT.gKeys.forEach(function (g) {
+      var pc = n(STAT.gPeople[g]);
+      out.push([g, pc].concat(STAT.iKeys.map(function (i) { var c = STAT.cell[g + '\u0001' + i]; return c ? Math.round(c.amt) : 0; }))
+        .concat([Math.round(STAT.groups[g]), pc ? Math.round(STAT.groups[g] / pc) : 0]).map(q).join(','));
+    });
+    out.push(['전체', STAT.nP].concat(STAT.iKeys.map(function (i) { return Math.round(STAT.items[i]); })).concat([Math.round(STAT.total), STAT.nP ? Math.round(STAT.total / STAT.nP) : 0]).map(q).join(','));
+    var blob = new Blob(['﻿' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = h('a', { href: URL.createObjectURL(blob), download: '개인예산_이용통계_' + STAT.name + '_' + STAT.what.replace(/\s/g, '') + (REGION ? '_' + REGION : '') + '.csv' });
+    document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000);
+  });
+
   // ---------- 라우팅 ----------
   var route = { page: 'home', sub: '' };
   function go() {
     var hsh = (HASH || '#home').slice(1).split('/');
-    route.page = ['home', 'submit', 'agree', 'settle', 'objection', 'users', 'settings'].indexOf(hsh[0]) >= 0 ? hsh[0] : 'home';
+    route.page = ['home', 'submit', 'agree', 'settle', 'objection', 'stats', 'users', 'settings'].indexOf(hsh[0]) >= 0 ? hsh[0] : 'home';
     route.sub = hsh[1] || '';
     $$('.page').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + route.page); });
     $$('[data-nav]').forEach(function (a) { a.classList.toggle('active', a.dataset.nav === route.page || (route.page === 'users' && a.dataset.nav === 'settings')); });
     if (route.page === 'users') loadUsers();
+    if (route.page === 'settings' && !$('#formsBox').dataset.on && window.PBForms) {
+      $('#formsBox').dataset.on = '1';
+      PBForms.mount($('#formsBox'), { token: function () { return TOKEN; }, admin: true, onAuthFail: authFail });
+    }
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.mega')) document.activeElement.blur();
     if (DATA) render();
     window.scrollTo(0, 0);
@@ -890,6 +1214,7 @@
     if (route.page === 'agree') renderAgree();
     if (route.page === 'settle') renderSettle();
     if (route.page === 'objection') renderObjection();
+    if (route.page === 'stats') renderStats();
   }
 
   // ---------- 홈 ----------
