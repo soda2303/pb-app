@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인예산제</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<script>
+  // ?page=login|admin|agency|me → 해당 화면으로 이동 (나머지 주소 값은 그대로 넘김)
+  (function () {
+    var q = new URLSearchParams(location.search), page = q.get('page') || 'login';
+    var file = { login: 'login.html', admin: 'admin.html', agency: 'agency.html', me: 'me.html' }[page] || 'login.html';
+    q.delete('page');
+    var rest = q.toString();
+    location.replace(file + (rest ? '?' + rest : '') + location.hash);
+  })();
+</script>
+</head>
+<body></body>
+</html>

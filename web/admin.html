@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="theme-color" content="#1a73c9">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script src="api.js?v=1"></script>
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인예산제 업무판</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css">
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --card:#fff; --accent:#1d5fbf; --accent-soft:#eaf1fb;
+          --ok:#127a3e; --ok-soft:#e7f5ec; --warn:#b45309; --warn-soft:#fdf3e3; --err:#b42318; --err-soft:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg); font-size:15px; line-height:1.5; }
+  a { color:var(--accent); }
+  button { font:inherit; }
+
+  /* ---------- 상단 메뉴 (GNB) ---------- */
+  .gnb { position:sticky; top:0; z-index:50; background:#fff; border-bottom:1px solid var(--line); }
+  .gnb-in { max-width:1280px; margin:0 auto; display:flex; align-items:center; gap:28px; padding:0 24px; height:64px; }
+  .brand { font-weight:800; font-size:19px; letter-spacing:-0.3px; cursor:pointer; white-space:nowrap; color:var(--ink); text-decoration:none; }
+  .brand small { display:block; font-size:11px; font-weight:600; color:var(--muted); letter-spacing:0; }
+  .menu { display:flex; gap:4px; height:100%; flex:1; }
+  .menu > li { list-style:none; position:static; height:100%; display:flex; align-items:center; }
+  .menu > li > a { display:flex; align-items:center; height:100%; padding:0 16px; font-weight:700; color:var(--ink); text-decoration:none; border-bottom:3px solid transparent; }
+  .menu > li > a.active, .menu > li:hover > a, .menu > li:focus-within > a { border-bottom-color:var(--ink); }
+  .mega { display:none; position:absolute; left:0; right:0; top:64px; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 12px 24px rgba(0,0,0,.06); }
+  .menu > li:hover .mega, .menu > li:focus-within .mega { display:block; }
+  .mega-in { max-width:1280px; margin:0 auto; padding:22px 24px 26px; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; }
+  .mega a { display:block; padding:12px 14px; border-radius:10px; text-decoration:none; color:var(--ink); }
+  .mega a:hover, .mega a:focus { background:var(--accent-soft); outline:none; }
+  .mega a b { display:block; font-size:15px; }
+  .mega a span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+  .gnb-right { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+  .gnb-right .stamp { font-size:12px; color:var(--muted); }
+  @media (max-width: 860px) { .gnb-in { gap:10px; overflow-x:auto; } .menu > li > a { padding:0 10px; } .mega { display:none !important; } .gnb-right .stamp { display:none; } }
+
+  main { max-width:1280px; margin:0 auto; padding:24px 24px 80px; }
+  .page { display:none; }
+  .page.on { display:block; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-0.5px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+
+  /* ---------- 홈 ---------- */
+  .hero { background:linear-gradient(120deg,#0f2b57,#1d5fbf); color:#fff; border-radius:18px; padding:34px 36px; margin-bottom:22px; }
+  .hero h1 { font-size:28px; }
+  .hero p { margin:6px 0 0; opacity:.85; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; margin-bottom:22px; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:6px; transition:box-shadow .15s, transform .15s; color:var(--ink); }
+  .tile:hover, .tile:focus { box-shadow:0 10px 24px rgba(17,24,39,.08); transform:translateY(-2px); outline:none; }
+  .tile .t-eyebrow { font-size:12px; font-weight:700; color:var(--accent); }
+  .tile .t-title { font-size:19px; font-weight:800; }
+  .tile .t-desc { font-size:13px; color:var(--muted); }
+  .tile .t-num { margin-top:auto; padding-top:10px; font-size:13px; color:var(--ink); }
+  .tile .t-num b { font-size:22px; }
+
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; margin-bottom:20px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .kpi .k { font-size:12px; color:var(--muted); }
+  .kpi .v { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .kpi.warn .v { color:var(--warn); } .kpi.err .v { color:var(--err); } .kpi.ok .v { color:var(--ok); }
+
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:18px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width: 900px) { .row2 { grid-template-columns:1fr; } }
+
+  /* ---------- 표 ---------- */
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .toolbar input, .toolbar select { font:inherit; border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:#fff; }
+  .toolbar .grow { flex:1; min-width:180px; }
+  .tbl-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; background:#fff; }
+  th, td { border-bottom:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:700; background:#fafbfc; white-space:nowrap; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.click { cursor:pointer; }
+  tr.click:hover td { background:#f8fafc; }
+  .empty { color:var(--muted); padding:24px; text-align:center; }
+
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .b-ok { background:var(--ok-soft); color:var(--ok); }
+  .b-warn { background:var(--warn-soft); color:var(--warn); }
+  .b-err { background:var(--err-soft); color:var(--err); }
+  .b-info { background:var(--accent-soft); color:var(--accent); }
+  .b-mute { background:#f1f3f5; color:var(--muted); }
+
+  .subtabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .subtabs button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 14px; cursor:pointer; font-weight:700; color:var(--ink); }
+  .subtabs button[aria-selected=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 14px; cursor:pointer; color:var(--ink); text-decoration:none; display:inline-block; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .btn.primary:hover { color:#fff; opacity:.92; }
+
+  /* ---------- 상세 패널 ---------- */
+  .drawer-bg { position:fixed; inset:0; background:rgba(17,24,39,.35); z-index:80; display:none; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:min(920px, 100%); background:#fff; z-index:90; overflow-y:auto; box-shadow:-8px 0 24px rgba(0,0,0,.12); transform:translateX(100%); transition:transform .2s; }
+  .drawer.open { transform:none; }
+  .drawer-bg.open { display:block; }
+  .drawer-head { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); padding:16px 22px; display:flex; align-items:center; gap:12px; z-index:2; }
+  .drawer-head h2 { margin:0; flex:1; }
+  .drawer-body { padding:18px 22px 40px; }
+  .dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px 16px; margin-bottom:16px; }
+  .dl div { font-size:14px; }
+  .dl span { display:block; font-size:12px; color:var(--muted); }
+  .sec-title { font-weight:800; margin:20px 0 8px; font-size:15px; }
+  .checks li { list-style:none; padding:8px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:flex-start; }
+  .checks { padding:0; margin:0; }
+  .checks .why { color:var(--muted); font-size:13px; }
+  .form-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px 14px; align-items:end; }
+  .form-row label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+  .form-row input, .form-row select, .form-row textarea { font:inherit; border:1px solid var(--line); border-radius:8px; padding:7px 10px; color:var(--ink); }
+  .form-row .wide { grid-column:1/-1; }
+  .saved { color:var(--ok); font-weight:700; margin-left:8px; }
+  .diff-only { background:var(--warn-soft); }
+  .ev-list a { display:inline-block; margin:2px 8px 2px 0; }
+  .note { font-size:13px; color:var(--muted); }
+  .loading { padding:60px; text-align:center; color:var(--muted); }
+  .hide { display:none !important; }
+  .temp { margin-top:12px; background:#fff8e6; border:1px solid #f0c36d; border-radius:10px; padding:12px 14px; }
+  .temp code { font-size:20px; font-weight:800; letter-spacing:1px; background:#fff; padding:2px 8px; border-radius:6px; user-select:all; }
+  .temp table { width:100%; border-collapse:collapse; margin:8px 0; background:#fff; }
+  .temp td, .temp th { border-bottom:1px solid #f0dca8; padding:6px 8px; text-align:left; font-size:14px; }
+  .temp td code { font-size:16px; }
+  .howto summary { cursor:pointer; font-size:16px; }
+  .howto ol { margin:10px 0 6px; padding-left:22px; line-height:1.7; }
+  .cand-h { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 6px; flex-wrap:wrap; }
+  .cand-h b { font-size:15px; }
+  .list-title { font-size:17px; margin:22px 0 8px; }
+  .row-btns { display:flex; gap:6px; white-space:nowrap; }
+  .row-btns .btn { padding:4px 10px; font-size:13px; }
+
+  /* ---------- 인쇄 ---------- */
+  #print { display:none; }
+  @media print {
+    body.printing > *:not(#print) { display:none !important; }
+    body.printing #print { display:block; }
+    #print { font-size:12pt; color:#000; }
+    #print table { border-collapse:collapse; width:100%; }
+    #print th, #print td { border:1px solid #000; padding:6px; background:none; color:#000; font-size:11pt; }
+  }
+
+  /* ===== 새 디자인 (하늘색·둥근 카드·알약 버튼) ===== */
+  :root { --ink:#222; --muted:#666; --line:#e1ebf5; --bg:#f5faff; --card:#fff; --accent:#1a73c9; --accent-soft:#eaf5ff; --soft:#eaf5ff;
+          --sky:#5bb6ff; --sky-soft:#eff8ff; --shadow:0 6px 18px rgba(48,120,190,.08); --calc:#f3f9ff; }
+  body { font-family:"NanumSquareRound","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+         word-break:keep-all; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font-family:inherit; }
+  h1, h2, h3, legend { color:#2b2b2b; letter-spacing:-0.3px; }
+  .card, fieldset { border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+  .btn { border-radius:999px; border:1px solid #d6e4f2; background:#fff; padding:7px 16px; box-shadow:0 2px 6px rgba(48,120,190,.06); }
+  .btn:hover { border-color:var(--sky); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:800; box-shadow:0 4px 12px rgba(26,115,201,.25); }
+  .btn.primary:hover { background:#1666b4; color:#fff; }
+  input, select, textarea { border-radius:10px !important; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--sky) !important; border-color:var(--sky) !important; }
+  .tbl-wrap { border-radius:14px; }
+  th { background:#f3f9ff; color:#555; font-weight:800; }
+  td, th { word-break:keep-all; }
+  .badge { border-radius:999px; }
+  .hide { display:none !important; }
+  .brand-logo { width:34px; height:34px; border-radius:10px; flex:none; }
+  .gnb { box-shadow:0 2px 12px rgba(48,120,190,.07); border-bottom:1px solid var(--line); }
+  .gnb-in { height:70px; }
+  .brand { display:flex; align-items:center; gap:10px; font-size:20px; font-weight:800; color:#2b2b2b; }
+  .brand small { color:#888; font-weight:700; }
+  .menu > li > a { font-size:16px; font-weight:800; color:#333; }
+  .menu > li > a.active, .menu > li:hover > a, .menu > li:focus-within > a { border-bottom-color:var(--sky); color:var(--accent); }
+  .mega { top:70px; }
+  .mega a:hover, .mega a:focus { background:var(--sky-soft); }
+  main { padding-top:30px; }
+  h1 { font-size:28px; font-weight:800; }
+  .sub { color:#666; }
+  .hero { background:linear-gradient(120deg,#eaf6ff 0%,#d4ebff 100%); color:#2b2b2b; border-radius:26px; padding:40px 42px; position:relative; overflow:hidden; border:1px solid #d3e8fb; }
+  .hero::after { content:""; position:absolute; right:-70px; top:-80px; width:260px; height:260px; border-radius:50%; background:rgba(91,182,255,.20); }
+  .hero::before { content:""; position:absolute; right:120px; bottom:-90px; width:180px; height:180px; border-radius:50%; background:rgba(91,182,255,.12); }
+  .hero h1 { font-size:30px; position:relative; z-index:1; }
+  .hero p { opacity:1; color:#555; position:relative; z-index:1; }
+  .tile { border-radius:22px; border:1px solid var(--line); box-shadow:var(--shadow); padding:24px; }
+  .tile:hover, .tile:focus { box-shadow:0 14px 28px rgba(48,120,190,.16); border-color:var(--sky); }
+  .tile .t-eyebrow { color:var(--accent); letter-spacing:.6px; }
+  .tile .t-title { font-size:20px; }
+  .kpi { border-radius:18px; box-shadow:var(--shadow); border:1px solid var(--line); padding:16px 18px; }
+  .kpi .k { color:#666; font-weight:700; }
+  .card { padding:22px 24px; }
+  .subtabs { gap:8px; }
+  .subtabs button { border-radius:999px; border:1px solid #d6e4f2; padding:8px 18px; background:#fff; box-shadow:0 2px 6px rgba(48,120,190,.06); color:#333; }
+  .subtabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .toolbar input, .toolbar select { border-radius:999px !important; padding:9px 16px; border:1px solid #d6e4f2; }
+  table { border-radius:14px; }
+  tr.click:hover td { background:var(--sky-soft); }
+  .page > .tbl-wrap td, .card > .tbl-wrap td, #uCand td { white-space:nowrap; max-width:300px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+  .b-info { background:var(--sky-soft); color:var(--accent); }
+  .drawer { border-radius:22px 0 0 22px; }
+  .drawer-head { border-bottom:1px solid var(--line); }
+  .temp { border-radius:16px; }
+  .form-row label { color:#555; font-weight:700; }
+  .region-sel { border:1px solid #d6e4f2; border-radius:999px !important; padding:7px 30px 7px 14px; background:#fff; font-weight:800; color:var(--accent); max-width:160px; }
+  .region-sel:disabled { opacity:1; background:var(--sky-soft); }
+  tr.sel td { background:var(--sky-soft) !important; }
+  #regionTable td:first-child { cursor:pointer; color:var(--accent); font-weight:800; white-space:nowrap; }
+</style>
+</head>
+<body>
+<nav class="gnb" aria-label="주 메뉴">
+  <div class="gnb-in">
+    <a class="brand" href="#home"><img class="brand-logo" src="https://soda2303.github.io/pb-app/icons/icon-192.png" alt=""><span>개인예산제 업무판<small>2026 장애인 개인예산제 시범사업</small></span></a>
+    <ul class="menu" style="margin:0;padding:0">
+      <li><a href="#home" data-nav="home">홈</a></li>
+      <li><a href="#submit" data-nav="submit">자료제출</a>
+        <div class="mega"><div class="mega-in">
+          <a href="#submit"><b>접수 현황</b><span>위탁기관이 올린 이용계획서 전체</span></a>
+          <a href="#submit/evidence"><b>기본 증빙 확인</b><span>가족관계증명서·주민등록증·카드 사본</span></a>
+          <a href="#" data-open="loginUrl"><b>로그인 화면 열기</b><span>기관·참여자가 들어오는 화면</span></a>
+          <a href="#" data-copy="loginUrl"><b>로그인 링크 복사</b><span>기관·참여자에게 보낼 주소</span></a>
+        </div></div></li>
+      <li><a href="#agree" data-nav="agree">합의안내서</a>
+        <div class="mega"><div class="mega-in">
+          <a href="#agree"><b>일치 점검</b><span>이용계획서와 합의안내서 자동 대조</span></a>
+          <a href="#agree/issue"><b>확인 필요 건</b><span>금액·서비스가 다른 안내서만</span></a>
+          <a href="#agree/nomatch"><b>계획서 없는 안내서</b><span>짝이 되는 이용계획서를 못 찾은 건</span></a>
+        </div></div></li>
+      <li><a href="#settle" data-nav="settle">정산</a>
+        <div class="mega"><div class="mega-in">
+          <a href="#settle"><b>정산 청구 목록</b><span>월별·기관별 청구와 승인</span></a>
+          <a href="#settle/direct"><b>직접 증빙 확인</b><span>현금영수증·전자세금계산서 등</span></a>
+          <a href="#settle/card"><b>바우처카드 내역</b><span>카드 승인내역 대사(차년도 대비)</span></a>
+          <a href="#settle/person"><b>대상자별 한도 현황</b><span>총 한도액 대비 누적 사용</span></a>
+        </div></div></li>
+      <li><a href="#objection" data-nav="objection">이의신청</a>
+        <div class="mega"><div class="mega-in">
+          <a href="#objection"><b>미처리 이의신청</b><span>참여자가 낸 이의신청 중 결정 전</span></a>
+          <a href="#objection/all"><b>전체 이의신청</b><span>결정 결과까지 모두 보기</span></a>
+        </div></div></li>
+      <li><a href="#settings" data-nav="settings">설정</a>
+        <div class="mega"><div class="mega-in">
+          <a href="#users"><b>권한 관리</b><span>기관담당자·참여자·관리자 계정</span></a>
+          <a href="#" data-open="sheetUrl"><b>구글 시트 열기</b><span>원본 데이터·급여기준표 (시트 주인만)</span></a>
+          <a href="#settings"><b>업무판 안내</b><span>판별 사용법과 점검 기준</span></a>
+        </div></div></li>
+    </ul>
+    <div class="gnb-right"><select id="regionSel" class="region-sel" aria-label="지역 선택"><option value="">전체 지역</option></select><span class="stamp" id="stamp"></span><span class="stamp" id="meName"></span><button class="btn" id="reload" type="button">새로고침</button><button class="btn hide" id="logoutBtn" type="button">로그아웃</button></div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="loading" id="loading">업무판 데이터를 불러오는 중…</div>
+
+  <!-- 홈 -->
+  <section class="page" id="p-home" aria-labelledby="h-home">
+    <div class="hero">
+      <h1 id="h-home">개인예산제 업무판</h1>
+      <p>위탁기관 자료 접수부터 합의안내서 점검, 정산까지 한 곳에서 확인합니다.</p>
+    </div>
+    <div class="kpis" id="homeKpis"></div>
+    <div class="card" id="regionCard">
+      <h2>지역별 현황</h2>
+      <p class="note">지역 이름을 누르면 업무판 전체가 그 지역 자료만 보이도록 바뀝니다. 지역은 [권한 관리]에서 기관담당자 계정에 정해 두면 그 기관 자료에 자동으로 붙습니다.</p>
+      <div class="tbl-wrap"><table id="regionTable"></table></div>
+    </div>
+    <div class="tiles" id="homeTiles"></div>
+    <div class="row2">
+      <div class="card"><h2>오늘 할 일</h2><ul class="checks" id="todo"></ul></div>
+      <div class="card"><h2>최근 접수</h2><div class="tbl-wrap"><table id="recent"></table></div></div>
+    </div>
+  </section>
+
+  <!-- 자료제출 -->
+  <section class="page" id="p-submit">
+    <h1>자료제출 · 접수 현황</h1>
+    <p class="sub">위탁기관이 제출한 개인예산 이용계획서입니다. 줄을 누르면 상세 내용과 증빙을 볼 수 있습니다.</p>
+    <div class="subtabs" id="submitTabs">
+      <button type="button" data-sub="list" aria-selected="true">이용계획서</button>
+      <button type="button" data-sub="evidence" aria-selected="false">기본 증빙 확인</button>
+      <button type="button" data-sub="agency" aria-selected="false">기관별 현황</button>
+    </div>
+    <div class="toolbar">
+      <input class="grow" type="search" id="sQ" placeholder="성명·기관·접수번호 검색" aria-label="검색">
+      <select id="sAgency" aria-label="기관"></select>
+      <select id="sStatus" aria-label="처리상태"></select>
+      <a class="btn" href="#" data-open="loginUrl">로그인 화면 열기</a>
+      <button class="btn" type="button" data-copy="loginUrl">로그인 링크 복사</button>
+    </div>
+    <div class="tbl-wrap"><table id="submitTable"></table></div>
+  </section>
+
+  <!-- 합의안내서 -->
+  <section class="page" id="p-agree">
+    <h1>합의안내서 점검</h1>
+    <p class="sub">합의안내서가 이용계획서 내용대로 만들어졌는지 자동으로 대조합니다. (한도액·할당예산·서비스 항목·본인부담금·기간)</p>
+    <div class="kpis" id="agreeKpis"></div>
+    <div class="subtabs" id="agreeTabs">
+      <button type="button" data-sub="all" aria-selected="true">전체</button>
+      <button type="button" data-sub="issue" aria-selected="false">확인 필요</button>
+      <button type="button" data-sub="ok" aria-selected="false">일치</button>
+      <button type="button" data-sub="nomatch" aria-selected="false">계획서 없음</button>
+    </div>
+    <div class="toolbar"><input class="grow" type="search" id="aQ" placeholder="성명·기관·접수번호 검색" aria-label="검색"></div>
+    <div class="tbl-wrap"><table id="agreeTable"></table></div>
+  </section>
+
+  <!-- 정산 -->
+  <section class="page" id="p-settle">
+    <h1>정산</h1>
+    <p class="sub">바우처카드 결제 건은 카드 승인내역으로, 그 밖의 결제는 현금영수증·전자세금계산서 등 직접 증빙으로 확인합니다.</p>
+    <div class="kpis" id="settleKpis"></div>
+    <div class="subtabs" id="settleTabs">
+      <button type="button" data-sub="list" aria-selected="true">청구 목록</button>
+      <button type="button" data-sub="direct" aria-selected="false">직접 증빙 확인</button>
+      <button type="button" data-sub="card" aria-selected="false">바우처카드 내역</button>
+      <button type="button" data-sub="person" aria-selected="false">대상자별 한도 현황</button>
+    </div>
+    <div class="toolbar">
+      <input class="grow" type="search" id="tQ" placeholder="성명·기관·접수번호·가맹점 검색" aria-label="검색">
+      <select id="tMonth" aria-label="정산월"></select>
+      <select id="tAgency" aria-label="기관"></select>
+      <select id="tStatus" aria-label="처리상태"></select>
+    </div>
+    <div class="tbl-wrap"><table id="settleTable"></table></div>
+  </section>
+
+  <!-- 이의신청 -->
+  <section class="page" id="p-objection">
+    <h1>이의신청</h1>
+    <p class="sub">참여자가 합의 결과 등에 이의를 신청한 건입니다(서식 6-2). 결정 내용·이유를 저장하면 참여자 화면에 바로 보입니다. <b>처리메모</b>는 내부용이라 참여자에게 보이지 않습니다.</p>
+    <div class="kpis" id="objKpis"></div>
+    <div class="subtabs" id="objTabs">
+      <button type="button" data-sub="open" aria-selected="true">미처리</button>
+      <button type="button" data-sub="all" aria-selected="false">전체</button>
+    </div>
+    <div class="toolbar"><input class="grow" type="search" id="oQ" placeholder="성명·기관·접수번호 검색" aria-label="검색"></div>
+    <div class="tbl-wrap"><table id="objTable"></table></div>
+  </section>
+
+  <!-- 권한 관리 -->
+  <section class="page" id="p-users">
+    <h1>권한 관리</h1>
+    <p class="sub">업무판·제출 화면에 들어올 계정을 만듭니다. 새 계정이나 비밀번호 초기화 때 나오는 <b>임시 비밀번호는 한 번만 보이니</b> 바로 전달해 주세요. 처음 로그인하면 새 비밀번호로 바꾸게 안내합니다.</p>
+    <details class="card howto" id="uHow">
+      <summary><b>처음이세요? 계정 만드는 법 (3단계)</b></summary>
+      <ol>
+        <li><b>누구 계정인지 고르기</b> — 아래 <b>제출 자료에서 바로 만들기</b>에 이미 자료를 낸 기관·참여자가 나옵니다. [만들기]만 누르면 끝입니다. 목록에 없으면 <b>직접 만들기</b>에서 역할·이름(·기관명·생년월일)만 적고 [계정 만들기]를 누르세요. 아이디는 비워 두면 자동으로 정해집니다.</li>
+        <li><b>안내문 보내기</b> — 만들면 노란 상자에 아이디와 임시 비밀번호가 나옵니다. [안내문 복사]를 눌러 문자·카톡·메일에 붙여 넣어 보내세요. (이 화면을 벗어나면 임시 비밀번호는 다시 볼 수 없습니다. 잊었으면 목록에서 [비밀번호 초기화])</li>
+        <li><b>받은 사람이 로그인</b> — 안내문의 주소로 들어가 아이디·임시 비밀번호로 로그인하고, 새 비밀번호로 바꾸면 됩니다.</li>
+      </ol>
+      <p class="note">· <b>기관담당자</b>: 기관명이 제출 자료의 기관명과 똑같아야 자기 기관 자료가 보입니다. · <b>참여자</b>: 이름·생년월일이 이용계획서와 같아야 본인 자료가 보입니다. · <b>관리자</b>: 시트 주인만 만들 수 있습니다. 휴대폰 앱에서 업무판을 쓰려면 시트 주인도 본인용 관리자 계정을 하나 만들어 두세요.</p>
+    </details>
+    <div class="temp hide" id="uTemp" role="alert"></div>
+    <div class="card">
+      <h2>제출 자료에서 바로 만들기</h2>
+      <p class="note">이미 자료를 낸 기관과 이용계획서의 참여자 중 아직 계정이 없는 사람입니다. 이름·기관명·생년월일이 자료 그대로 들어가 틀릴 일이 없습니다.</p>
+      <div id="uCand"></div>
+    </div>
+    <div class="card">
+      <h2 id="uFormTitle">직접 만들기</h2>
+      <div class="form-row" id="uForm">
+        <label>역할<select id="uRole"><option value="기관담당자">기관담당자 (복지전문기관)</option><option value="참여자">참여자</option><option value="관리자">관리자 (업무판)</option></select></label>
+        <label id="uRegionL">지역 (예: 종로구)<input id="uRegion" list="regionList" autocomplete="off" placeholder="비워 두면 같은 기관의 지역"></label>
+        <label>아이디 (비워 두면 자동)<input id="uId" autocomplete="off" autocapitalize="off" placeholder="자동 (예: org001)"></label>
+        <label>이름<input id="uName" autocomplete="off"></label>
+        <label id="uAgencyL">기관명<input id="uAgency" list="agencyList" autocomplete="off"></label>
+        <label id="uBirthL">생년월일 (참여자 필수)<input id="uBirth" type="date"></label>
+        <label id="uPidL">대상자번호 (있으면)<input id="uPid" autocomplete="off"></label>
+        <label>사용<select id="uActive"><option value="Y">사용</option><option value="N">사용 중지</option></select></label>
+        <div class="wide"><button class="btn primary" type="button" id="uSave">계정 만들기</button> <button class="btn" type="button" id="uNew">새로 입력</button> <span class="saved" id="uMsg" role="status"></span></div>
+      </div>
+      <p class="note" id="uRoleNote"></p>
+    </div>
+    <h2 class="list-title">만든 계정</h2>
+    <div class="toolbar"><input class="grow" type="search" id="uQ" placeholder="아이디·이름·기관 검색" aria-label="계정 검색"><select id="uRoleF" aria-label="역할"><option value="">역할 전체</option><option>관리자</option><option>기관담당자</option><option>참여자</option></select></div>
+    <div class="tbl-wrap"><table id="userTable"></table></div>
+    <datalist id="agencyList"></datalist>
+    <datalist id="regionList"></datalist>
+  </section>
+
+  <!-- 설정 -->
+  <section class="page" id="p-settings">
+    <h1>설정 · 안내</h1>
+    <div class="card">
+      <h2>바로가기</h2>
+      <p><a class="btn primary" href="#" data-open="sheetUrl">구글 시트 열기</a> <a class="btn" href="#" data-open="loginUrl">로그인 화면 열기</a> <button class="btn" type="button" data-copy="loginUrl">로그인 링크 복사</button></p>
+      <p class="note">구간별 금액은 시트의 <b>급여기준표</b> 탭에서 고칩니다. 계정은 <a href="#users">권한 관리</a>에서 만듭니다.</p>
+    </div>
+    <div class="card">
+      <h2>접근 권한</h2>
+      <ul class="checks">
+        <li>· <b>시트 주인(나)</b>: 구글 계정으로 열면 바로 업무판. 시트·코드(서버) 수정, 관리자 권한 부여는 시트 주인만 할 수 있습니다.</li>
+        <li>· <b>관리자</b>: 시트 주인이 권한을 준 사람. 업무판에서 처리상태·승인·이의신청 결정을 저장하고, 기관담당자·참여자 계정을 만듭니다. 구글 시트 원본은 열 수 없습니다.</li>
+        <li>· <b>기관담당자</b>: 자기 기관 자료만 보고 제출·수정. 처리 완료(합의완료·합의확인·승인·지급완료)된 자료는 잠깁니다. 처리상태·승인액 같은 관리 칸은 고칠 수 없습니다.</li>
+        <li>· <b>참여자</b>: 본인 자료만 보기(수정 불가). 이의신청만 할 수 있습니다. 성명 + 생년월일(또는 대상자번호)이 같은 자료만 보입니다.</li>
+        <li>· 모든 수정은 시트의 <b>수정이력</b> 탭에 수정 전 내용과 함께 남습니다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>합의안내서 점검 기준</h2>
+      <ul class="checks">
+        <li>· 같은 대상자(성명, 같은 기관 우선)의 가장 최근 이용계획서와 짝을 짓습니다.</li>
+        <li>· 총 한도액, 월 한도액, 할당예산 합계가 이용계획서와 같은지 봅니다.</li>
+        <li>· 합의 할당예산 합계가 총 한도액을 넘지 않는지 봅니다.</li>
+        <li>· 서비스 항목(중분류 + 서비스 내용)과 항목별 할당예산이 같은지 하나씩 대조합니다.</li>
+        <li>· 본인부담금 월 금액과 납부계좌(숫자만 비교)가 같은지 봅니다.</li>
+        <li>· 서비스 시작일이 종결일보다 앞서고, 기간이 6개월을 넘지 않는지 봅니다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>정산 기준</h2>
+      <ul class="checks">
+        <li>· <b>바우처카드</b> 결제: 카드 승인번호가 있으면 자동 대사 대상입니다. 승인번호가 비어 있으면 확인 필요로 표시합니다.</li>
+        <li>· <b>본인 카드·현금·계좌이체</b>: 직접 증빙이 필요합니다. 사용내역의 증빙유형과 같은 종류의 파일이 올라왔는지 봅니다.</li>
+        <li>· <b>기본 증빙</b>: 가족관계증명서, 주민등록증(뒷자리 가림), 카드 사본은 이용계획서 제출 때 받은 파일로 확인합니다.</li>
+        <li>· <b>한도</b>: 같은 대상자의 승인액(없으면 청구액) 누적이 이용계획서 총 한도액을 넘으면 경고합니다.</li>
+        <li>· 지급액은 지침상 정부지원금 비율(이용액 × 정부지원금 ÷ 지원량)을 반영해 승인액 칸에 직접 적어 주세요.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head"><h2 id="drawerTitle"></h2><button class="btn" type="button" id="drawerClose">닫기</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div id="print"></div>
+
+<script>
+(function () {
+  // ---------- 미리보기용 가짜 데이터 (구글 밖에서 열었을 때만) ----------
+  if (typeof google === 'undefined' || !google.script) {
+    var M = {
+      '이용계획서': [
+        { '접수번호': 'P-20260601-001', '접수일시': '2026-06-01 10:12:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '생년월일': '1990-01-01', '서식종류': '성인용', '구분': '신규', '개인예산_월한도액': '622,400', '개인예산_총한도액': '3,734,400', '할당예산_합계': '3,700,000', '본인부담금_월금액': 50000, '본인부담금_납부계좌번호': '123-456-789012' },
+        { '접수번호': 'P-20260603-002', '접수일시': '2026-06-03 14:30:00', '처리상태': '검토중', '처리메모': '', '지역': '마포구', '기관명': '다라발달센터', '성명': '이영희', '생년월일': '2012-05-05', '서식종류': '아동·청소년용(보호자 응답)', '구분': '신규', '개인예산_월한도액': '48,000', '개인예산_총한도액': '288,000', '할당예산_합계': '288,000', '본인부담금_월금액': '', '본인부담금_납부계좌번호': '' },
+        { '접수번호': 'P-20260605-003', '접수일시': '2026-06-05 09:00:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '박민수', '생년월일': '1985-03-03', '서식종류': '성인용', '구분': '신규', '개인예산_월한도액': '311,200', '개인예산_총한도액': '1,867,200', '할당예산_합계': '1,800,000', '본인부담금_월금액': 20000, '본인부담금_납부계좌번호': '333-22-1111' }
+      ],
+      '합의안내서': [
+        { '접수번호': 'A-20260610-001', '접수일시': '2026-06-10 11:00:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '구분': '신규', '대상자번호': 'K-01', '한도액_월': 622400, '한도액_총': 3734400, '할당예산_합계': '3,700,000', '본인부담금_월금액': 50000, '본인부담금납부계좌': '123456789012', '계획수립일': '2026-06-01', '서비스시작일': '2026-07-01', '서비스종결일': '2026-12-31', '안내일': '2026-06-10', '옹호기관명': '○○옹호기관', '옹호기관연락처': '02-000-0000' },
+        { '접수번호': 'A-20260611-002', '접수일시': '2026-06-11 15:00:00', '처리상태': '접수', '처리메모': '', '지역': '마포구', '기관명': '다라발달센터', '성명': '이영희', '구분': '신규', '한도액_월': 48000, '한도액_총': 300000, '할당예산_합계': '300,000', '서비스시작일': '2026-07-01', '서비스종결일': '2026-12-31' },
+        { '접수번호': 'A-20260612-003', '접수일시': '2026-06-12 10:00:00', '처리상태': '접수', '처리메모': '', '기관명': '마바복지관', '성명': '최지우', '구분': '신규', '한도액_월': 100000, '한도액_총': 600000, '할당예산_합계': '600,000' }
+      ],
+      '정산청구': [
+        { '접수번호': 'S-20260805-001', '접수일시': '2026-08-05 10:00:00', '처리상태': '접수', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '정산월': '2026-07', '청구합계': '110,000', '바우처카드합계': '80,000', '직접증빙합계': '30,000', '증빙확인': '', '승인액': '', '지급예정일': '' },
+        { '접수번호': 'S-20260806-002', '접수일시': '2026-08-06 10:00:00', '처리상태': '승인', '처리메모': '', '지역': '마포구', '기관명': '다라발달센터', '성명': '이영희', '정산월': '2026-07', '청구합계': '48,000', '바우처카드합계': '0', '직접증빙합계': '48,000', '증빙확인': '완료', '승인액': 48000, '지급예정일': '2026-08-20' }
+      ],
+      '이용계획_서비스': [
+        { '접수번호': 'P-20260601-001', '대분류': '신체적 건강', '중분류': '건강증진', '서비스 내용': '수영 강습', '할당예산(원)': '1,200,000' },
+        { '접수번호': 'P-20260601-001', '대분류': '일상생활', '중분류': '이동지원', '서비스 내용': '장애인 콜택시', '할당예산(원)': '2,500,000' },
+        { '접수번호': 'P-20260603-002', '대분류': '보육 및 교육', '중분류': '보육 및 교육 지원 물품 및 서비스', '서비스 내용': '학습 태블릿', '할당예산(원)': '288,000' }
+      ],
+      '합의안내서_서비스': [
+        { '접수번호': 'A-20260610-001', '대분류': '신체적 건강', '중분류': '건강증진', '서비스 내용': '수영 강습', '할당예산(원)': '1,200,000' },
+        { '접수번호': 'A-20260610-001', '대분류': '일상생활', '중분류': '이동지원', '서비스 내용': '장애인 콜택시', '할당예산(원)': '2,500,000' },
+        { '접수번호': 'A-20260611-002', '대분류': '보육 및 교육', '중분류': '보육 및 교육 지원 물품 및 서비스', '서비스 내용': '학습 태블릿', '할당예산(원)': '300,000' }
+      ],
+      '정산_사용내역': [
+        { '접수번호': 'S-20260805-001', '사용일': '2026-07-03', '대분류': '신체적 건강', '중분류': '건강증진', '사용처(가맹점)': '○○수영장', '품목·서비스 내용': '7월 강습', '금액(원)': '80000', '결제수단': '바우처카드', '승인번호': '12345678', '증빙유형': '바우처카드 승인내역' },
+        { '접수번호': 'S-20260805-001', '사용일': '2026-07-10', '대분류': '일상생활', '중분류': '이동지원', '사용처(가맹점)': '콜택시', '품목·서비스 내용': '이동', '금액(원)': '30000', '결제수단': '현금', '승인번호': '', '증빙유형': '현금영수증' },
+        { '접수번호': 'S-20260806-002', '사용일': '2026-07-15', '대분류': '보육 및 교육', '중분류': '보육 및 교육 지원 물품 및 서비스', '사용처(가맹점)': '△△전자', '품목·서비스 내용': '태블릿', '금액(원)': '48000', '결제수단': '계좌이체', '승인번호': '', '증빙유형': '전자세금계산서' }
+      ],
+      '증빙서류': [
+        { '접수번호': 'P-20260601-001', '대상자성명': '김철수', '지역': '종로구', '기관명': '가나장애인복지관', '증빙종류': '가족관계증명서', '파일명': '가족.pdf', '링크': 'https://drive.google.com/' },
+        { '접수번호': 'P-20260601-001', '대상자성명': '김철수', '지역': '종로구', '기관명': '가나장애인복지관', '증빙종류': '주민등록증(신분증)', '파일명': '신분증.jpg', '링크': 'https://drive.google.com/' },
+        { '접수번호': 'S-20260806-002', '대상자성명': '이영희', '지역': '마포구', '기관명': '다라발달센터', '증빙종류': '전자세금계산서', '파일명': '세금계산서.pdf', '링크': 'https://drive.google.com/' }
+      ],
+      '등록카드': [{ '접수번호': 'P-20260601-001', '카드 구분': '바우처카드', '카드사': '○○카드', '카드번호 뒤 4자리': '1234', '명의자': '김철수', '명의자와의 관계': '본인' }],
+      '가족사항': [], '현재이용서비스': [], '욕구사정': [], '이용계획_바우처': [],
+      '이의신청': [
+        { '접수번호': 'O-20260615-001', '접수일시': '2026-06-15 13:20:00', '처리상태': '접수', '처리메모': '', '지역': '마포구', '기관명': '다라발달센터', '성명': '이영희', '생년월일': '2012-05-05', '제출자ID': 'lee0505',
+          '관련접수번호': 'A-20260611-002', '합의결과통지일': '2026-06-12', '합의내용': '학습 태블릿 300,000원', '이의신청사유': '보조기기 구입비가 빠졌습니다. 다시 검토해 주세요.', '대리인성명': '이엄마', '대리인관계': '모', '대리인전화': '010-0000-0000' },
+        { '접수번호': 'O-20260601-001', '접수일시': '2026-06-01 09:00:00', '처리상태': '처리완료', '처리메모': '', '지역': '종로구', '기관명': '가나장애인복지관', '성명': '김철수', '제출자ID': 'kim0101',
+          '관련접수번호': 'A-20260610-001', '이의신청사유': '콜택시 금액 상향 요청', '결정내용': '기각', '결정이유': '한도액을 넘습니다.', '결정일': '2026-06-05' }
+      ]
+    };
+    var MOCK_USERS = [
+      { id: 'ganada01', role: '기관담당자', name: '박담당', agency: '가나장애인복지관', region: '종로구', birth: '', pid: '', active: true, created: '2026-05-20 10:00:00', last: '2026-06-10 09:00:00' },
+      { id: 'lee0505', role: '참여자', name: '이영희', agency: '다라발달센터', region: '마포구', birth: '2012-05-05', pid: '', active: true, created: '2026-05-21 10:00:00', last: '' },
+      { id: 'helper01', role: '관리자', name: '최주무관', agency: '', birth: '', pid: '', active: true, created: '2026-05-01 10:00:00', last: '2026-06-01 10:00:00' }
+    ];
+    window.google = { script: { run: (function () {
+      function R(ok, fail) {
+        return {
+          withSuccessHandler: function (f) { return R(f, fail); },
+          withFailureHandler: function (f) { return R(ok, f); },
+          getBoardData: function () { setTimeout(function () { ok({ me: { name: '관리자(시트 주인)', owner: true }, sheetUrl: 'https://docs.google.com/', loginUrl: 'https://script.google.com/macros/s/xxx/exec', regions: ['마포구','종로구'], sheets: M }); }, 200); },
+          updateRecord: function (t, s, id, f) { setTimeout(function () { window.__lastUpdate = [t, s, id, f]; ok({ ok: true }); }, 150); },
+          listUsers: function () { setTimeout(function () { ok({ me: { owner: true }, users: JSON.parse(JSON.stringify(MOCK_USERS)) }); }, 150); },
+          saveUser: function (t, d) { setTimeout(function () {
+            var ex = MOCK_USERS.filter(function (u) { return u.id === d.id; })[0];
+            if (ex) { Object.assign(ex, d); ok({ ok: true, created: false }); }
+            else { var nid = d.id || ('p' + (100 + MOCK_USERS.length)); MOCK_USERS.push({ id: nid, role: d.role, name: d.name, agency: d.agency, birth: d.birth, pid: d.pid, active: true, created: '2026-12-05 12:00:00', last: '' }); ok({ ok: true, created: true, id: nid, tempPassword: 'Abcd3fGh2k47' }); }
+          }, 150); },
+          saveUsersBulk: function (t, list) { setTimeout(function () {
+            ok(list.map(function (d, i) { var nid = (d.role === '참여자' ? 'p' : 'org') + String(100 + MOCK_USERS.length);
+              MOCK_USERS.push({ id: nid, role: d.role, name: d.name, agency: d.agency, birth: d.birth || '', pid: '', active: true, created: '2026-12-05 12:00:00', last: '' });
+              return { ok: true, id: nid, name: d.name, role: d.role, tempPassword: 'Tmp' + i + 'abcXYZ23' }; }));
+          }, 150); },
+          resetPassword: function () { setTimeout(function () { ok({ ok: true, tempPassword: 'Zyxw9vUt8s12' }); }, 150); },
+          logout: function () { setTimeout(function () { ok({ ok: true }); }, 50); },
+          getLoginUrl: function () { setTimeout(function () { ok('#login'); }, 50); }
+        };
+      }
+      return R();
+    })() } };
+  }
+
+  // ---------- 설치형 앱(개인예산제 앱) 안에서 열렸을 때: 바깥 창 대신 앱 안에서 화면 이동 ----------
+  var APP = false;
+  try { APP = sessionStorage.getItem('pbApp') === '1'; } catch (e) {}
+  try { google.script.url.getLocation(function (l) { if (l && l.parameter && l.parameter.app === '1') { APP = true; try { sessionStorage.setItem('pbApp', '1'); } catch (e) {} } }); } catch (e) {}
+  function openPage(url) {
+    if (APP) window.top.postMessage({ pbNav: url + (url.indexOf('?') < 0 ? '?' : '&') + 'app=1' }, '*');
+    else window.top.location.href = url;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="https://script.google.com/"]');
+    if (!a || !APP) return;
+    e.preventDefault(); openPage(a.getAttribute('href'));
+  }, true);
+
+  // ---------- 로그인 ----------
+  var TOKEN = '';
+  try { TOKEN = sessionStorage.getItem('pbToken') || ''; } catch (e) {}
+
+  // ---------- 도구 ----------
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'on') Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); });
+      else if (attrs[k] !== undefined && attrs[k] !== null && attrs[k] !== false) e.setAttribute(k, attrs[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+    return e;
+  }
+  function add(e, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(e, x); }); return; }
+    e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  function num(v) { return Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')) || 0; }
+  function fmt(n) { return Math.round(num(n)).toLocaleString('ko-KR'); }
+  function won(n) { return fmt(n) + '원'; }
+  function s(v) { return String(v == null ? '' : v).trim(); }
+  function digits(v) { return s(v).replace(/\D/g, ''); }
+  function badge(text, kind) { return h('span', { class: 'badge b-' + kind }, text); }
+  function safeLink(u, text) { return /^https:\/\//.test(s(u)) ? h('a', { href: s(u), target: '_blank', rel: 'noopener' }, text) : h('span', null, text); }
+  function statusBadge(st) {
+    st = s(st) || '접수';
+    var k = /완료|승인|합의|일치/.test(st) ? 'ok' : /반려|보완|불일치/.test(st) ? 'err' : /검토|확인/.test(st) ? 'warn' : 'info';
+    return badge(st, k);
+  }
+
+  var DATA = null;
+  var REGION = ''; // 고른 지역 ('' = 전체)
+  function S(name) {
+    var rows = (DATA && DATA.sheets[name]) || [];
+    return REGION ? rows.filter(function (r) { return s(r['지역']) === REGION; }) : rows;
+  }
+  function allRegions() {
+    var seen = {};
+    ((DATA && DATA.regions) || []).forEach(function (g) { if (g) seen[g] = 1; });
+    (USERS || []).forEach(function (u) { if (u.region) seen[u.region] = 1; });
+    if (DATA) Object.keys(DATA.sheets).forEach(function (n) { DATA.sheets[n].forEach(function (r) { if (s(r['지역'])) seen[s(r['지역'])] = 1; }); });
+    return Object.keys(seen).sort();
+  }
+  function fillRegionSel() {
+    var sel = $('#regionSel'), fixed = DATA && DATA.me && DATA.me.region;
+    sel.textContent = '';
+    if (fixed) { sel.appendChild(h('option', { value: fixed }, fixed)); sel.disabled = true; REGION = fixed; return; }
+    sel.appendChild(h('option', { value: '' }, '전체 지역'));
+    allRegions().forEach(function (g) { sel.appendChild(h('option', { value: g }, g)); });
+    sel.value = REGION;
+    var dl = $('#regionList'); if (dl) { dl.textContent = ''; allRegions().forEach(function (g) { dl.appendChild(h('option', { value: g })); }); }
+  }
+  function setRegion(g) { REGION = g || ''; $('#regionSel').value = REGION; render(); if (route.page === 'users') drawUsers(); }
+  function kids(name, id) { return S(name).filter(function (r) { return s(r['접수번호']) === s(id); }); }
+  function evidenceFor(person, agency) {
+    return S('증빙서류').filter(function (r) { return s(r['대상자성명']) === s(person) && (!agency || !s(r['기관명']) || s(r['기관명']) === s(agency)); });
+  }
+  function latestPlan(person, agency, birth) {
+    var list = S('이용계획서').filter(function (p) { return s(p['성명']) === s(person); });
+    if (birth) { var b = list.filter(function (p) { return !s(p['생년월일']) || s(p['생년월일']) === s(birth); }); if (b.length) list = b; }
+    var same = list.filter(function (p) { return s(p['기관명']) === s(agency); });
+    if (same.length) list = same;
+    return list.sort(function (a, b) { return s(b['접수일시']).localeCompare(s(a['접수일시'])); })[0] || null;
+  }
+
+  // ---------- 합의안내서 대조 ----------
+  function svcKey(r) { return (s(r['중분류']) + '|' + s(r['서비스 내용'])).replace(/\s+/g, ''); }
+  function checkAgree(a) {
+    var plan = latestPlan(a['성명'], a['기관명']);
+    var res = { plan: plan, items: [], issues: 0, diff: [] };
+    function push(ok, title, why, soft) { res.items.push({ ok: ok, title: title, why: why, soft: soft }); if (!ok && !soft) res.issues++; }
+    if (!plan) { push(false, '짝이 되는 이용계획서', '같은 성명의 이용계획서를 찾지 못했습니다.'); return res; }
+    var pT = num(plan['개인예산_총한도액']), aT = num(a['한도액_총']);
+    push(pT === aT, '총 한도액', '계획서 ' + won(pT) + ' / 안내서 ' + won(aT));
+    var pM = num(plan['개인예산_월한도액']), aM = num(a['한도액_월']);
+    if (pM) push(pM === aM, '월 한도액', '계획서 ' + won(pM) + ' / 안내서 ' + won(aM));
+    else push(true, '월 한도액', '계획서가 구간 변동이라 월 한도액 비교 생략', true);
+    var pB = num(plan['할당예산_합계']), aB = num(a['할당예산_합계']);
+    push(pB === aB, '할당예산 합계', '계획서 ' + won(pB) + ' / 안내서 ' + won(aB));
+    push(!aT || aB <= aT, '할당예산 ≤ 총 한도액', aT ? (aB <= aT ? '남은 금액 ' + won(aT - aB) : won(aB - aT) + ' 초과') : '안내서에 총 한도액이 없습니다');
+    // 서비스 항목
+    var ps = kids('이용계획_서비스', plan['접수번호']), as = kids('합의안내서_서비스', a['접수번호']);
+    var pm = {}, am = {};
+    ps.forEach(function (r) { pm[svcKey(r)] = r; }); as.forEach(function (r) { am[svcKey(r)] = r; });
+    var keys = Object.keys(pm).concat(Object.keys(am).filter(function (k) { return !pm[k]; }));
+    var bad = 0;
+    keys.forEach(function (k) {
+      var p = pm[k], q = am[k];
+      var st = !p ? '안내서에만 있음' : !q ? '계획서에만 있음' : num(p['할당예산(원)']) !== num(q['할당예산(원)']) ? '금액 다름' : '일치';
+      if (st !== '일치') bad++;
+      res.diff.push({ name: (p || q)['중분류'] + ' · ' + ((p || q)['서비스 내용'] || ''), plan: p ? num(p['할당예산(원)']) : null, agree: q ? num(q['할당예산(원)']) : null, st: st });
+    });
+    push(bad === 0, '서비스 항목·할당예산', keys.length ? (bad ? bad + '개 항목이 다릅니다' : keys.length + '개 항목 모두 일치') : '양쪽 모두 서비스 항목이 없습니다');
+    var pc = num(plan['본인부담금_월금액']), ac = num(a['본인부담금_월금액']);
+    if (pc || ac) push(pc === ac, '본인부담금 월 금액', '계획서 ' + won(pc) + ' / 안내서 ' + won(ac));
+    var pa = digits(plan['본인부담금_납부계좌번호']), aa = digits(a['본인부담금납부계좌']);
+    if (pa || aa) push(pa === aa, '본인부담금 납부계좌', pa === aa ? '같은 계좌' : '계좌번호가 다릅니다');
+    var sd = s(a['서비스시작일']), ed = s(a['서비스종결일']);
+    if (sd && ed) {
+      var months = (new Date(ed) - new Date(sd)) / (1000 * 60 * 60 * 24 * 30.4);
+      push(sd <= ed && months <= 6.2, '서비스 기간', sd + ' ~ ' + ed + (months > 6.2 ? ' (6개월 초과)' : ''));
+    } else push(false, '서비스 기간', '시작일·종결일이 비어 있습니다', true);
+    if (s(plan['구분']) && s(a['구분'])) push(s(plan['구분']) === s(a['구분']), '신규/변경 구분', '계획서 ' + plan['구분'] + ' / 안내서 ' + a['구분'], true);
+    return res;
+  }
+
+  // ---------- 정산 계산 ----------
+  var DIRECT_KINDS = { '현금영수증': 1, '전자세금계산서': 1, '카드 매출전표': 1, '거래명세서': 1, '확인서': 1, '바우처카드 승인내역': 1 };
+  function settleInfo(c) {
+    var rows = kids('정산_사용내역', c['접수번호']);
+    var files = S('증빙서류').filter(function (e) { return s(e['접수번호']) === s(c['접수번호']); });
+    var kinds = {}; files.forEach(function (f) { kinds[s(f['증빙종류']).replace(/\(.*\)/, '')] = 1; });
+    var card = 0, direct = 0, flags = 0;
+    var lines = rows.map(function (r) {
+      var amt = num(r['금액(원)']), isCard = s(r['결제수단']) === '바우처카드';
+      var need = s(r['증빙유형']).replace(/\(.*\)/, '');
+      var flag = '';
+      if (isCard) { card += amt; if (!s(r['승인번호'])) flag = '승인번호 없음'; }
+      else { direct += amt; if (!need) flag = '증빙유형 미기재'; else if (!kinds[need]) flag = need + ' 파일 없음'; }
+      if (flag) flags++;
+      return { r: r, amt: amt, isCard: isCard, flag: flag };
+    });
+    var plan = latestPlan(c['성명'], c['기관명'], c['생년월일']);
+    var limit = plan ? num(plan['개인예산_총한도액']) : 0;
+    var used = S('정산청구').filter(function (x) { return s(x['성명']) === s(c['성명']) && !/반려/.test(s(x['처리상태'])); })
+      .reduce(function (a, x) { return a + (s(x['승인액']) !== '' ? num(x['승인액']) : num(x['청구합계'])); }, 0);
+    return { lines: lines, files: files, card: card, direct: direct, total: card + direct, flags: flags, plan: plan, limit: limit, used: used };
+  }
+
+  // ---------- 라우팅 ----------
+  var route = { page: 'home', sub: '' };
+  function go() {
+    var hsh = (HASH || '#home').slice(1).split('/');
+    route.page = ['home', 'submit', 'agree', 'settle', 'objection', 'users', 'settings'].indexOf(hsh[0]) >= 0 ? hsh[0] : 'home';
+    route.sub = hsh[1] || '';
+    $$('.page').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + route.page); });
+    $$('[data-nav]').forEach(function (a) { a.classList.toggle('active', a.dataset.nav === route.page || (route.page === 'users' && a.dataset.nav === 'settings')); });
+    if (route.page === 'users') loadUsers();
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.mega')) document.activeElement.blur();
+    if (DATA) render();
+    window.scrollTo(0, 0);
+  }
+  // 구글 웹 앱(iframe, base target=_top)에서는 #링크가 바깥 창을 이동시키므로 직접 처리합니다.
+  var HASH = location.hash || '#home';
+  function nav(h) { HASH = h; go(); }
+  window.addEventListener('hashchange', function () { HASH = location.hash || '#home'; go(); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || a.hasAttribute('data-open') || a.hasAttribute('data-copy')) return;
+    var href = a.getAttribute('href');
+    if (href === '#') return;
+    e.preventDefault();
+    nav(href);
+  }, true);
+  function setSub(groupId, sub) {
+    $$('#' + groupId + ' button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.sub === sub)); });
+  }
+  [['submitTabs', 'submit', 'list'], ['agreeTabs', 'agree', 'all'], ['settleTabs', 'settle', 'list'], ['objTabs', 'objection', 'open']].forEach(function (g) {
+    $('#' + g[0]).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      nav('#' + g[1] + (b.dataset.sub === g[2] ? '' : '/' + b.dataset.sub));
+    });
+  });
+
+  function render() {
+    if (route.page === 'home') renderHome();
+    if (route.page === 'submit') renderSubmit();
+    if (route.page === 'agree') renderAgree();
+    if (route.page === 'settle') renderSettle();
+    if (route.page === 'objection') renderObjection();
+  }
+
+  // ---------- 홈 ----------
+  function kpi(box, items) {
+    box.textContent = '';
+    items.forEach(function (x) { box.appendChild(h('div', { class: 'kpi ' + (x.c || '') }, h('div', { class: 'k' }, x.k), h('div', { class: 'v' }, x.v))); });
+  }
+  // 지역별 현황 (선택한 지역과 관계없이 전체 지역을 나란히 보여 줌)
+  function renderRegionTable() {
+    var card = $('#regionCard');
+    var fixed = DATA && DATA.me && DATA.me.region;
+    var all = function (n) { return (DATA && DATA.sheets[n]) || []; };
+    var by = {};
+    var get = function (g) { g = g || '(지역 미지정)'; return by[g] = by[g] || { ag: {}, plan: 0, pend: 0, agree: 0, claim: 0, settle: 0, obj: 0 }; };
+    allRegions().forEach(get);
+    all('이용계획서').forEach(function (p) { var x = get(s(p['지역'])); x.plan++; if (/^(접수|)$/.test(s(p['처리상태']))) x.pend++; if (s(p['기관명'])) x.ag[s(p['기관명'])] = 1; });
+    all('합의안내서').forEach(function (a) { var x = get(s(a['지역'])); x.agree++; if (s(a['기관명'])) x.ag[s(a['기관명'])] = 1; });
+    all('정산청구').forEach(function (c) { var x = get(s(c['지역'])); x.settle++; x.claim += num(c['청구합계']); if (s(c['기관명'])) x.ag[s(c['기관명'])] = 1; });
+    all('이의신청').forEach(function (o) { if (objOpen(o)) get(s(o['지역'])).obj++; });
+    var keys = Object.keys(by).sort(function (a, b) { return (a === '(지역 미지정)') - (b === '(지역 미지정)') || a.localeCompare(b); });
+    card.classList.toggle('hide', !!fixed);
+    table($('#regionTable'), ['지역', { t: '기관', num: 1 }, { t: '이용계획서', num: 1 }, { t: '검토 대기', num: 1 }, { t: '합의안내서', num: 1 }, { t: '정산 청구', num: 1 }, { t: '청구액', num: 1 }, { t: '미처리 이의신청', num: 1 }],
+      keys.map(function (g) {
+        var x = by[g], real = g !== '(지역 미지정)';
+        var name = real ? h('a', { href: '#', on: { click: function (e) { e.preventDefault(); setRegion(REGION === g ? '' : g); } } }, g) : h('span', { class: 'note' }, g);
+        return h('tr', { class: REGION === g ? 'sel' : null }, h('td', null, h('b', null, name)), h('td', { class: 'num' }, Object.keys(x.ag).length + '곳'), h('td', { class: 'num' }, x.plan + '건'),
+          h('td', { class: 'num' }, x.pend + '건'), h('td', { class: 'num' }, x.agree + '건'), h('td', { class: 'num' }, x.settle + '건'), h('td', { class: 'num' }, won(x.claim)),
+          h('td', { class: 'num' }, x.obj ? badge(x.obj + '건', 'err') : '0건'));
+      }), '아직 지역이 정해진 자료가 없습니다. [설정 → 권한 관리]에서 기관담당자 계정에 지역(예: 종로구)을 적으면, 그 기관이 낸 자료가 지역별로 나뉘어 여기에 모입니다.');
+  }
+  function renderHome() {
+    var plans = S('이용계획서'), agrees = S('합의안내서'), settles = S('정산청구');
+    var agreeChecks = agrees.map(checkAgree);
+    var agreeIssue = agreeChecks.filter(function (c) { return c.issues > 0; }).length;
+    var pendPlan = plans.filter(function (p) { return /^(접수|)$/.test(s(p['처리상태'])); }).length;
+    var sInfo = settles.map(settleInfo);
+    var needEv = settles.filter(function (c, i) { return sInfo[i].flags > 0 && !/완료/.test(s(c['증빙확인'])); }).length;
+    var pendSettle = settles.filter(function (c) { return !/승인|지급|반려/.test(s(c['처리상태'])); });
+    var claimSum = settles.reduce(function (a, c) { return a + num(c['청구합계']); }, 0);
+    var openObj = S('이의신청').filter(objOpen).length;
+    kpi($('#homeKpis'), [
+      { k: '이용계획서 접수', v: plans.length + '건' },
+      { k: '검토 대기 계획서', v: pendPlan + '건', c: pendPlan ? 'warn' : '' },
+      { k: '합의안내서 확인 필요', v: agreeIssue + '건', c: agreeIssue ? 'err' : 'ok' },
+      { k: '정산 청구 총액', v: won(claimSum) },
+      { k: '정산 검토 대기', v: pendSettle.length + '건', c: pendSettle.length ? 'warn' : '' },
+      { k: '증빙 확인 필요', v: needEv + '건', c: needEv ? 'err' : 'ok' },
+      { k: '미처리 이의신청', v: openObj + '건', c: openObj ? 'err' : 'ok' }
+    ]);
+    renderRegionTable();
+    var tiles = $('#homeTiles'); tiles.textContent = '';
+    [
+      { e: 'SUBMIT', t: '자료제출', d: '위탁기관 이용계획서 접수 현황과 기본 증빙', n: plans.length, u: '건 접수', href: '#submit' },
+      { e: 'AGREEMENT', t: '합의안내서', d: '이용계획서 대비 한도액·서비스·본인부담금 자동 대조', n: agreeIssue, u: '건 확인 필요', href: '#agree' },
+      { e: 'SETTLEMENT', t: '정산', d: '바우처카드 승인내역과 직접 증빙으로 정산', n: pendSettle.length, u: '건 검토 대기', href: '#settle' },
+      { e: 'EVIDENCE', t: '직접 증빙 확인', d: '현금영수증·전자세금계산서·매출전표 확인', n: needEv, u: '건 확인 필요', href: '#settle/direct' }
+    ].forEach(function (x) {
+      tiles.appendChild(h('a', { class: 'tile', href: x.href, style: 'text-decoration:none' },
+        h('span', { class: 't-eyebrow' }, x.e), h('span', { class: 't-title' }, x.t), h('span', { class: 't-desc' }, x.d),
+        h('span', { class: 't-num' }, h('b', null, String(x.n)), ' ' + x.u)));
+    });
+    var todo = $('#todo'); todo.textContent = '';
+    var items = [];
+    if (openObj) items.push(['이의신청 ' + openObj + '건 결정하기', '#objection']);
+    if (pendPlan) items.push(['이용계획서 ' + pendPlan + '건 검토하기', '#submit']);
+    if (agreeIssue) items.push(['합의안내서 ' + agreeIssue + '건이 이용계획서와 다릅니다', '#agree/issue']);
+    if (needEv) items.push(['정산 ' + needEv + '건 증빙 확인하기', '#settle/direct']);
+    if (pendSettle.length) items.push(['정산 청구 ' + pendSettle.length + '건 승인 처리하기', '#settle']);
+    if (!items.length) items.push(['처리할 일이 없습니다', null]);
+    items.forEach(function (x) { todo.appendChild(h('li', null, x[1] ? h('a', { href: x[1] }, x[0]) : x[0])); });
+    var all = [].concat(
+      plans.map(function (r) { return ['이용계획서', r, 'P']; }),
+      agrees.map(function (r) { return ['합의안내서', r, 'A']; }),
+      settles.map(function (r) { return ['정산청구', r, 'S']; })
+    ).sort(function (a, b) { return s(b[1]['접수일시']).localeCompare(s(a[1]['접수일시'])); }).slice(0, 8);
+    var t = $('#recent'); t.textContent = '';
+    t.appendChild(h('thead', null, h('tr', null, h('th', null, '접수일시'), h('th', null, '종류'), h('th', null, '기관'), h('th', null, '대상자'), h('th', null, '상태'))));
+    var tb = h('tbody');
+    all.forEach(function (x) {
+      tb.appendChild(h('tr', { class: 'click', tabindex: '0', on: { click: function () { openRecord(x[0], x[1]); }, keydown: function (e) { if (e.key === 'Enter') openRecord(x[0], x[1]); } } },
+        h('td', null, s(x[1]['접수일시']).slice(0, 16)), h('td', null, x[0]), h('td', null, x[1]['기관명']), h('td', null, x[1]['성명']), h('td', null, statusBadge(x[1]['처리상태']))));
+    });
+    if (!all.length) tb.appendChild(h('tr', null, h('td', { colspan: 5, class: 'empty' }, '아직 접수된 자료가 없습니다.')));
+    t.appendChild(tb);
+  }
+  function openRecord(type, r) {
+    if (type === '이용계획서') openPlan(r); else if (type === '합의안내서') openAgree(r); else openSettle(r);
+  }
+
+  // ---------- 공통: 필터 옵션 ----------
+  function fillOpts(sel, label, values) {
+    var cur = sel.value; sel.textContent = '';
+    sel.appendChild(h('option', { value: '' }, label + ' 전체'));
+    values.filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort().forEach(function (v) { sel.appendChild(h('option', { value: v }, v)); });
+    sel.value = cur;
+  }
+  function matchQ(q, arr) { q = s(q).toLowerCase(); return !q || arr.some(function (v) { return s(v).toLowerCase().indexOf(q) >= 0; }); }
+  function table(el, heads, rows, emptyText) {
+    el.textContent = '';
+    el.appendChild(h('thead', null, h('tr', null, heads.map(function (x) { return h('th', { class: x.num ? 'num' : null }, x.t || x); }))));
+    var tb = h('tbody');
+    rows.forEach(function (r) { tb.appendChild(r); });
+    if (!rows.length) tb.appendChild(h('tr', null, h('td', { colspan: heads.length, class: 'empty' }, emptyText || '해당하는 자료가 없습니다.')));
+    el.appendChild(tb);
+  }
+  function clickRow(fn, cells) {
+    return h('tr', { class: 'click', tabindex: '0', on: { click: fn, keydown: function (e) { if (e.key === 'Enter') fn(); } } }, cells);
+  }
+
+  // ---------- 자료제출 ----------
+  var EV_REQUIRED = ['가족관계증명서', '주민등록증(신분증)', '카드 사본(바우처카드·결제카드)'];
+  function renderSubmit() {
+    var sub = route.sub || 'list';
+    setSub('submitTabs', sub);
+    var plans = S('이용계획서');
+    fillOpts($('#sAgency'), '기관', plans.map(function (p) { return s(p['기관명']); }));
+    fillOpts($('#sStatus'), '상태', plans.map(function (p) { return s(p['처리상태']) || '접수'; }));
+    var q = $('#sQ').value, ag = $('#sAgency').value, st = $('#sStatus').value;
+    var list = plans.filter(function (p) {
+      return matchQ(q, [p['성명'], p['기관명'], p['접수번호']]) && (!ag || s(p['기관명']) === ag) && (!st || (s(p['처리상태']) || '접수') === st);
+    }).sort(function (a, b) { return s(b['접수일시']).localeCompare(s(a['접수일시'])); });
+    var t = $('#submitTable');
+    if (sub === 'agency') {
+      var by = {};
+      list.forEach(function (p) {
+        var k = s(p['기관명']) || '(기관명 없음)'; by[k] = by[k] || { n: 0, pend: 0, total: 0 };
+        by[k].n++; if (/^(접수|)$/.test(s(p['처리상태']))) by[k].pend++; by[k].total += num(p['개인예산_총한도액']);
+      });
+      table(t, ['기관명', { t: '이용계획서', num: 1 }, { t: '검토 대기', num: 1 }, { t: '총 한도액 합계', num: 1 }],
+        Object.keys(by).sort().map(function (k) { return h('tr', null, h('td', null, k), h('td', { class: 'num' }, by[k].n + '건'), h('td', { class: 'num' }, by[k].pend + '건'), h('td', { class: 'num' }, won(by[k].total))); }));
+      return;
+    }
+    if (sub === 'evidence') {
+      table(t, ['대상자', '기관'].concat(EV_REQUIRED.map(function (k) { return k.replace(/\(.*\)/, ''); })).concat(['등록 카드']),
+        list.map(function (p) {
+          var ev = evidenceFor(p['성명'], p['기관명']), cards = kids('등록카드', p['접수번호']);
+          return clickRow(function () { openPlan(p); }, [h('td', null, p['성명']), h('td', null, p['기관명'])].concat(
+            EV_REQUIRED.map(function (k) { var has = ev.some(function (e) { return s(e['증빙종류']) === k; }); return h('td', null, has ? badge('있음', 'ok') : badge('없음', 'err')); })
+          ).concat([h('td', null, cards.length ? cards.map(function (c) { return s(c['카드 구분']) + ' ' + s(c['카드번호 뒤 4자리']); }).join(', ') : badge('미등록', 'warn'))]));
+        }));
+      return;
+    }
+    table(t, ['접수번호', '접수일시', '지역', '기관', '대상자', '서식', '구분', { t: '총 한도액', num: 1 }, { t: '할당예산', num: 1 }, '상태'],
+      list.map(function (p) {
+        return clickRow(function () { openPlan(p); }, [h('td', null, p['접수번호']), h('td', null, s(p['접수일시']).slice(0, 16)), h('td', null, s(p['지역']) || '-'), h('td', null, p['기관명']), h('td', null, p['성명']),
+          h('td', null, s(p['서식종류']).replace('(보호자 응답)', '')), h('td', null, p['구분']), h('td', { class: 'num' }, won(p['개인예산_총한도액'])), h('td', { class: 'num' }, won(p['할당예산_합계'])), h('td', null, statusBadge(p['처리상태']))]);
+      }), '접수된 이용계획서가 없습니다.');
+  }
+  ['#sQ', '#sAgency', '#sStatus'].forEach(function (id) { $(id).addEventListener('input', function () { renderSubmit(); }); });
+
+  // ---------- 합의안내서 ----------
+  function renderAgree() {
+    var sub = route.sub || 'all';
+    setSub('agreeTabs', sub);
+    var agrees = S('합의안내서').map(function (a) { return { a: a, c: checkAgree(a) }; });
+    kpi($('#agreeKpis'), [
+      { k: '합의안내서', v: agrees.length + '건' },
+      { k: '일치', v: agrees.filter(function (x) { return x.c.plan && !x.c.issues; }).length + '건', c: 'ok' },
+      { k: '확인 필요', v: agrees.filter(function (x) { return x.c.plan && x.c.issues; }).length + '건', c: 'err' },
+      { k: '계획서 없음', v: agrees.filter(function (x) { return !x.c.plan; }).length + '건', c: 'warn' }
+    ]);
+    var q = $('#aQ').value;
+    var list = agrees.filter(function (x) {
+      if (!matchQ(q, [x.a['성명'], x.a['기관명'], x.a['접수번호']])) return false;
+      if (sub === 'issue') return x.c.plan && x.c.issues;
+      if (sub === 'ok') return x.c.plan && !x.c.issues;
+      if (sub === 'nomatch') return !x.c.plan;
+      return true;
+    });
+    table($('#agreeTable'), ['접수번호', '기관', '대상자', '구분', { t: '총 한도액', num: 1 }, { t: '할당예산', num: 1 }, '대조 결과', '짝 계획서', '처리상태'],
+      list.map(function (x) {
+        var res = !x.c.plan ? badge('계획서 없음', 'warn') : x.c.issues ? badge('확인 필요 ' + x.c.issues + '건', 'err') : badge('일치', 'ok');
+        return clickRow(function () { openAgree(x.a); }, [h('td', null, x.a['접수번호']), h('td', null, x.a['기관명']), h('td', null, x.a['성명']), h('td', null, x.a['구분']),
+          h('td', { class: 'num' }, won(x.a['한도액_총'])), h('td', { class: 'num' }, won(x.a['할당예산_합계'])), h('td', null, res),
+          h('td', null, x.c.plan ? x.c.plan['접수번호'] : '-'), h('td', null, statusBadge(x.a['처리상태']))]);
+      }), '해당하는 합의안내서가 없습니다.');
+  }
+  $('#aQ').addEventListener('input', function () { renderAgree(); });
+
+  // ---------- 정산 ----------
+  function renderSettle() {
+    var sub = route.sub || 'list';
+    setSub('settleTabs', sub);
+    var all = S('정산청구');
+    fillOpts($('#tMonth'), '정산월', all.map(function (c) { return s(c['정산월']); }));
+    fillOpts($('#tAgency'), '기관', all.map(function (c) { return s(c['기관명']); }));
+    fillOpts($('#tStatus'), '상태', all.map(function (c) { return s(c['처리상태']) || '접수'; }));
+    var q = $('#tQ').value, mo = $('#tMonth').value, ag = $('#tAgency').value, st = $('#tStatus').value;
+    var list = all.filter(function (c) {
+      return (!mo || s(c['정산월']) === mo) && (!ag || s(c['기관명']) === ag) && (!st || (s(c['처리상태']) || '접수') === st);
+    }).map(function (c) { return { c: c, i: settleInfo(c) }; });
+    var tot = list.reduce(function (a, x) { a.t += x.i.total; a.card += x.i.card; a.dir += x.i.direct; a.ok += num(x.c['승인액']); return a; }, { t: 0, card: 0, dir: 0, ok: 0 });
+    kpi($('#settleKpis'), [
+      { k: '청구 건수', v: list.length + '건' },
+      { k: '청구 총액', v: won(tot.t) },
+      { k: '바우처카드 결제', v: won(tot.card), c: 'ok' },
+      { k: '직접 증빙 확인 대상', v: won(tot.dir), c: tot.dir ? 'warn' : '' },
+      { k: '승인액 합계', v: won(tot.ok) }
+    ]);
+    var t = $('#settleTable');
+    if (sub === 'card' || sub === 'direct') {
+      var rows = [];
+      list.forEach(function (x) {
+        x.i.lines.forEach(function (l) {
+          if ((sub === 'card') !== l.isCard) return;
+          if (!matchQ(q, [x.c['성명'], x.c['기관명'], x.c['접수번호'], l.r['사용처(가맹점)']])) return;
+          rows.push(clickRow(function () { openSettle(x.c); }, sub === 'card'
+            ? [h('td', null, x.c['접수번호']), h('td', null, x.c['성명']), h('td', null, l.r['사용일']), h('td', null, l.r['사용처(가맹점)']), h('td', null, l.r['품목·서비스 내용']),
+               h('td', { class: 'num' }, won(l.amt)), h('td', null, l.r['카드 뒤 4자리']), h('td', null, s(l.r['승인번호']) || badge('없음', 'err')), h('td', null, l.flag ? badge('확인 필요', 'err') : badge('대사 대상', 'ok'))]
+            : [h('td', null, x.c['접수번호']), h('td', null, x.c['성명']), h('td', null, l.r['사용일']), h('td', null, l.r['사용처(가맹점)']), h('td', null, l.r['결제수단']),
+               h('td', { class: 'num' }, won(l.amt)), h('td', null, l.r['증빙유형']), h('td', null, l.flag ? badge(l.flag, 'err') : badge('파일 있음', 'ok')), h('td', null, statusBadge(s(x.c['증빙확인']) || '미확인'))]));
+        });
+      });
+      table(t, sub === 'card'
+        ? ['접수번호', '대상자', '사용일', '가맹점', '내용', { t: '금액', num: 1 }, '카드', '승인번호', '대사']
+        : ['접수번호', '대상자', '사용일', '사용처', '결제수단', { t: '금액', num: 1 }, '증빙유형', '파일', '증빙확인'], rows,
+        sub === 'card' ? '바우처카드 결제 내역이 없습니다.' : '직접 증빙이 필요한 내역이 없습니다.');
+      return;
+    }
+    if (sub === 'person') {
+      var people = {};
+      list.forEach(function (x) { var k = s(x.c['성명']) + '|' + s(x.c['기관명']); if (!people[k]) people[k] = x; });
+      table(t, ['대상자', '기관', { t: '총 한도액', num: 1 }, { t: '누적 사용(승인·청구)', num: 1 }, { t: '남은 금액', num: 1 }, '사용률'],
+        Object.keys(people).filter(function (k) { return matchQ(q, k.split('|')); }).map(function (k) {
+          var x = people[k], lim = x.i.limit, used = x.i.used, pctv = lim ? Math.round(used / lim * 100) : 0;
+          return clickRow(function () { openSettle(x.c); }, [h('td', null, x.c['성명']), h('td', null, x.c['기관명']), h('td', { class: 'num' }, lim ? won(lim) : '계획서 없음'),
+            h('td', { class: 'num' }, won(used)), h('td', { class: 'num' }, lim ? won(lim - used) : '-'),
+            h('td', null, !lim ? badge('확인 필요', 'warn') : used > lim ? badge(pctv + '% 초과', 'err') : badge(pctv + '%', pctv > 90 ? 'warn' : 'ok'))]);
+        }));
+      return;
+    }
+    table(t, ['접수번호', '정산월', '기관', '대상자', { t: '청구액', num: 1 }, { t: '바우처카드', num: 1 }, { t: '직접 증빙', num: 1 }, '증빙', '한도', { t: '승인액', num: 1 }, '상태'],
+      list.filter(function (x) { return matchQ(q, [x.c['성명'], x.c['기관명'], x.c['접수번호']]); }).map(function (x) {
+        var over = x.i.limit && x.i.used > x.i.limit;
+        return clickRow(function () { openSettle(x.c); }, [h('td', null, x.c['접수번호']), h('td', null, x.c['정산월']), h('td', null, x.c['기관명']), h('td', null, x.c['성명']),
+          h('td', { class: 'num' }, won(x.i.total)), h('td', { class: 'num' }, won(x.i.card)), h('td', { class: 'num' }, won(x.i.direct)),
+          h('td', null, /완료/.test(s(x.c['증빙확인'])) ? badge('확인 완료', 'ok') : x.i.flags ? badge(x.i.flags + '건 확인 필요', 'err') : badge('갖춤', 'info')),
+          h('td', null, !x.i.limit ? badge('계획서 없음', 'warn') : over ? badge('초과', 'err') : badge('한도 내', 'ok')),
+          h('td', { class: 'num' }, s(x.c['승인액']) !== '' ? won(x.c['승인액']) : '-'), h('td', null, statusBadge(x.c['처리상태']))]);
+      }), '정산 청구가 없습니다.');
+  }
+  ['#tQ', '#tMonth', '#tAgency', '#tStatus'].forEach(function (id) { $(id).addEventListener('input', function () { renderSettle(); }); });
+
+  // ---------- 상세 패널 ----------
+  var lastFocus = null;
+  function openDrawer(title, body) {
+    lastFocus = document.activeElement;
+    $('#drawerTitle').textContent = title;
+    var b = $('#drawerBody'); b.textContent = ''; add(b, body);
+    $('#drawer').classList.add('open'); $('#drawerBg').classList.add('open');
+    $('#drawerClose').focus();
+  }
+  function closeDrawer() {
+    $('#drawer').classList.remove('open'); $('#drawerBg').classList.remove('open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  $('#drawerBg').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeDrawer(); });
+
+  function dl(pairs) {
+    return h('div', { class: 'dl' }, pairs.filter(function (p) { return s(p[1]) !== ''; }).map(function (p) { return h('div', null, h('span', null, p[0]), p[1] instanceof Node ? p[1] : s(p[1])); }));
+  }
+  function evList(files) {
+    if (!files.length) return h('p', { class: 'note' }, '올라온 파일이 없습니다.');
+    return h('div', { class: 'ev-list' }, files.map(function (f) { return h('div', null, badge(s(f['증빙종류']), 'info'), ' ', safeLink(f['링크'], s(f['파일명']) || '파일 열기'), ' ', h('span', { class: 'note' }, s(f['접수번호']))); }));
+  }
+  function miniTable(heads, rows) {
+    var t = h('table'); table(t, heads, rows); return h('div', { class: 'tbl-wrap' }, t);
+  }
+  function actionForm(sheet, rec, fields) {
+    var box = h('div', { class: 'form-row' }), inputs = {};
+    fields.forEach(function (f) {
+      var inp;
+      if (f.opts) { inp = h('select'); f.opts.forEach(function (o) { inp.appendChild(h('option', { value: o }, o)); }); }
+      else if (f.area) inp = h('textarea', { rows: 2 });
+      else inp = h('input', { type: f.type || 'text' });
+      inp.value = s(rec[f.k]) || (f.def || '');
+      inputs[f.k] = inp;
+      box.appendChild(h('label', { class: f.wide ? 'wide' : null }, f.label || f.k, inp));
+    });
+    var msg = h('span', { class: 'saved', role: 'status' });
+    var btn = h('button', { class: 'btn primary', type: 'button', on: { click: function () {
+      var data = {}; Object.keys(inputs).forEach(function (k) { data[k] = inputs[k].value; });
+      btn.disabled = true; msg.textContent = '저장 중…'; msg.style.color = '';
+      google.script.run.withSuccessHandler(function () {
+        Object.keys(data).forEach(function (k) { rec[k] = data[k]; });
+        btn.disabled = false; msg.textContent = '저장했습니다'; render();
+      }).withFailureHandler(function (e) { btn.disabled = false; if (authFail(e)) return; msg.style.color = 'var(--err)'; msg.textContent = (e && e.message) || '저장하지 못했습니다'; })
+        .updateRecord(TOKEN, sheet, rec['접수번호'], data);
+    } } }, '저장');
+    box.appendChild(h('div', { class: 'wide' }, btn, msg));
+    return box;
+  }
+
+  function openPlan(p) {
+    var ev = evidenceFor(p['성명'], p['기관명']);
+    var svc = kids('이용계획_서비스', p['접수번호']), vou = kids('이용계획_바우처', p['접수번호']), cards = kids('등록카드', p['접수번호']);
+    openDrawer('이용계획서 · ' + s(p['성명']), [
+      dl([['접수번호', p['접수번호']], ['접수일시', p['접수일시']], ['기관', p['기관명']], ['제출자', p['제출자']], ['서식', p['서식종류']], ['구분', p['구분']],
+          ['생년월일', p['생년월일']], ['연락처', p['연락처']], ['장애', [s(p['주장애유형']), s(p['장애정도'])].filter(Boolean).join(' · ')],
+          ['개인예산 월 한도액', p['개인예산_월한도액']], ['개인예산 총 한도액', s(p['개인예산_총한도액']) && won(p['개인예산_총한도액'])], ['할당예산 합계', s(p['할당예산_합계']) && won(p['할당예산_합계'])],
+          ['본인부담금 월', s(p['본인부담금_월금액']) && won(p['본인부담금_월금액'])], ['본인부담금 납부계좌', [s(p['본인부담금_납부금융기관']), s(p['본인부담금_납부계좌번호'])].filter(Boolean).join(' ')],
+          ['계좌 확인', p['본인부담금_계좌확인']], ['목표 1', p['목표1']], ['목표 2', p['목표2']], ['목표 3', p['목표3']], ['산출내역', p['한도액_산출내역']]]),
+      h('div', { class: 'sec-title' }, '바우처별 개인예산'),
+      miniTable(['구분', '구간', '비율', '개월', { t: '소계', num: 1 }], vou.map(function (r) { return h('tr', null, h('td', null, r['구분']), h('td', null, r['급여량(구간)']), h('td', null, r['차감 이용비율']), h('td', null, r['적용 개월']), h('td', { class: 'num' }, won(r['소계(원)']))); })),
+      h('div', { class: 'sec-title' }, '서비스 계획'),
+      miniTable(['목표', '대분류', '중분류', '서비스 내용', '기간', { t: '할당예산', num: 1 }], svc.map(function (r) { return h('tr', null, h('td', null, r['관련 목표']), h('td', null, r['대분류']), h('td', null, r['중분류']), h('td', null, r['서비스 내용']), h('td', null, [s(r['시작일']), s(r['종료일'])].filter(Boolean).join(' ~ ')), h('td', { class: 'num' }, won(r['할당예산(원)']))); })),
+      h('div', { class: 'sec-title' }, '기본 증빙'),
+      h('ul', { class: 'checks' }, EV_REQUIRED.map(function (k) { var has = ev.some(function (e) { return s(e['증빙종류']) === k; }); return h('li', null, has ? badge('있음', 'ok') : badge('없음', 'err'), k); })),
+      h('div', { class: 'sec-title' }, '등록 카드'),
+      cards.length ? miniTable(['구분', '카드사', '뒤 4자리', '명의자', '관계'], cards.map(function (c) { return h('tr', null, h('td', null, c['카드 구분']), h('td', null, c['카드사']), h('td', null, c['카드번호 뒤 4자리']), h('td', null, c['명의자']), h('td', null, c['명의자와의 관계'])); })) : h('p', { class: 'note' }, '등록된 카드가 없습니다.'),
+      h('div', { class: 'sec-title' }, '올라온 파일'), evList(ev),
+      h('div', { class: 'sec-title' }, '검토 처리'),
+      actionForm('이용계획서', p, [{ k: '처리상태', opts: ['접수', '검토중', '보완요청', '합의완료'] }, { k: '처리메모', area: true, wide: true }]),
+      h('p', { class: 'note' }, '가족사항·욕구사정 등 나머지 내용은 구글 시트에서 접수번호로 찾아볼 수 있습니다.')
+    ]);
+  }
+
+  function openAgree(a) {
+    var c = checkAgree(a);
+    openDrawer('합의안내서 점검 · ' + s(a['성명']), [
+      dl([['접수번호', a['접수번호']], ['기관', a['기관명']], ['구분', a['구분']], ['대상자번호', a['대상자번호']], ['짝 이용계획서', c.plan ? c.plan['접수번호'] : '없음'],
+          ['총 한도액', won(a['한도액_총'])], ['월 한도액', won(a['한도액_월'])], ['서비스 기간', [s(a['서비스시작일']), s(a['서비스종결일'])].filter(Boolean).join(' ~ ')]]),
+      h('div', { class: 'sec-title' }, '대조 결과'),
+      h('ul', { class: 'checks' }, c.items.map(function (it) {
+        return h('li', null, it.ok ? badge('일치', 'ok') : it.soft ? badge('참고', 'mute') : badge('다름', 'err'), h('div', null, h('b', null, it.title), h('div', { class: 'why' }, it.why)));
+      })),
+      c.diff.length ? h('div', null, h('div', { class: 'sec-title' }, '서비스 항목 비교'),
+        miniTable(['항목', { t: '계획서', num: 1 }, { t: '안내서', num: 1 }, '결과'], c.diff.map(function (d) {
+          return h('tr', { class: d.st === '일치' ? null : 'diff-only' }, h('td', null, d.name), h('td', { class: 'num' }, d.plan === null ? '-' : won(d.plan)), h('td', { class: 'num' }, d.agree === null ? '-' : won(d.agree)), h('td', null, d.st === '일치' ? badge('일치', 'ok') : badge(d.st, 'err')));
+        }))) : null,
+      h('div', { class: 'sec-title' }, '처리'),
+      actionForm('합의안내서', a, [{ k: '처리상태', opts: ['접수', '검토중', '합의확인', '보완요청'] }, { k: '점검결과', def: c.plan ? (c.issues ? '확인 필요 ' + c.issues + '건' : '일치') : '계획서 없음' }, { k: '처리메모', area: true, wide: true }]),
+      h('p', null, h('button', { class: 'btn', type: 'button', on: { click: function () { printAgree(a); } } }, '합의 안내서 인쇄(서식6)'))
+    ]);
+  }
+
+  function openSettle(cl) {
+    var i = settleInfo(cl);
+    var idEv = evidenceFor(cl['성명'], cl['기관명']);
+    var over = i.limit && i.used > i.limit;
+    openDrawer('정산 · ' + s(cl['성명']) + ' · ' + s(cl['정산월']), [
+      dl([['접수번호', cl['접수번호']], ['기관', cl['기관명']], ['정산월', cl['정산월']], ['청구액', won(i.total)], ['바우처카드', won(i.card)], ['직접 증빙', won(i.direct)],
+          ['환급계좌', cl['환급계좌']], ['환급계좌 확인', cl['환급계좌_확인']],
+          ['총 한도액', i.limit ? won(i.limit) : '계획서 없음'], ['누적 사용', won(i.used)], ['남은 금액', i.limit ? h('span', { style: over ? 'color:var(--err);font-weight:700' : '' }, won(i.limit - i.used)) : '-']]),
+      h('div', { class: 'sec-title' }, '사용 내역'),
+      miniTable(['사용일', '분류', '사용처', '내용', { t: '금액', num: 1 }, '결제수단', '승인번호', '증빙유형', '점검'], i.lines.map(function (l) {
+        return h('tr', { class: l.flag ? 'diff-only' : null }, h('td', null, l.r['사용일']), h('td', null, s(l.r['중분류']) || s(l.r['대분류'])), h('td', null, l.r['사용처(가맹점)']), h('td', null, l.r['품목·서비스 내용']),
+          h('td', { class: 'num' }, won(l.amt)), h('td', null, l.isCard ? badge('바우처카드', 'info') : l.r['결제수단']), h('td', null, l.r['승인번호']), h('td', null, l.r['증빙유형']),
+          h('td', null, l.flag ? badge(l.flag, 'err') : badge(l.isCard ? '카드 대사' : '증빙 있음', 'ok')));
+      })),
+      h('div', { class: 'sec-title' }, '정산 증빙 파일'), evList(i.files),
+      h('div', { class: 'sec-title' }, '기본 증빙 (이용계획서 제출분)'),
+      h('ul', { class: 'checks' }, EV_REQUIRED.map(function (k) { var has = idEv.some(function (e) { return s(e['증빙종류']) === k; }); return h('li', null, has ? badge('있음', 'ok') : badge('없음', 'err'), k); })),
+      h('div', { class: 'sec-title' }, '정산 처리'),
+      actionForm('정산청구', cl, [
+        { k: '증빙확인', opts: ['', '완료', '보완필요'], label: '증빙 확인' },
+        { k: '승인액', type: 'number', def: String(i.total), label: '승인액(원)' },
+        { k: '지급예정일', type: 'date', label: '지급 예정일' },
+        { k: '처리상태', opts: ['접수', '검토중', '승인', '지급완료', '반려'] },
+        { k: '처리메모', area: true, wide: true }]),
+      h('p', { class: 'note' }, '승인액은 지침의 정부지원금 비율(이용액 × 정부지원금 ÷ 지원량)을 반영해 적어 주세요. 기본값은 청구액입니다.')
+    ]);
+  }
+
+  function printAgree(a) {
+    var c = checkAgree(a), rows = kids('합의안내서_서비스', a['접수번호']);
+    var p = $('#print'); p.textContent = '';
+    add(p, [
+      h('h2', { style: 'text-align:center' }, '개인예산 이용에 관한 합의 안내서(' + (s(a['구분']) || '신규') + ')'),
+      h('table', null, h('tbody', null,
+        h('tr', null, h('th', null, '성명'), h('td', null, a['성명']), h('th', null, '대상자번호'), h('td', null, a['대상자번호'])),
+        h('tr', null, h('th', null, '연락처'), h('td', null, a['연락처']), h('th', null, '주소'), h('td', null, a['주소'])),
+        h('tr', null, h('th', null, '계획수립일'), h('td', null, a['계획수립일']), h('th', null, '서비스 기간'), h('td', null, s(a['서비스시작일']) + ' ~ ' + s(a['서비스종결일']))),
+        h('tr', null, h('th', null, '한도액'), h('td', { colspan: 3 }, '월 ' + won(a['한도액_월']) + ' / 총 ' + won(a['한도액_총']))))),
+      h('h3', null, '합의내용'),
+      h('table', null, h('thead', null, h('tr', null, ['대분류', '중분류', '서비스 내용', '횟수', '시간', '지원인력/기관', '가격유형', '할당예산'].map(function (t) { return h('th', null, t); }))),
+        h('tbody', null, rows.map(function (r) { return h('tr', null, h('td', null, r['대분류']), h('td', null, r['중분류']), h('td', null, r['서비스 내용']), h('td', null, r['횟수(회/일·주·월)']), h('td', null, r['시간(회당)']), h('td', null, r['지원인력/기관']), h('td', null, r['가격유형']), h('td', null, won(r['할당예산(원)']))); }))),
+      h('p', null, '본인부담금 납부계좌: ' + s(a['본인부담금납부계좌'])),
+      h('p', null, '위와 같이 ' + s(a['성명']) + '님의 개인예산 이용계획을 검토 및 합의하였음을 안내합니다.'),
+      h('p', { style: 'text-align:right' }, s(a['안내일']) || '      년    월    일'),
+      h('p', { style: 'text-align:right;font-weight:700' }, '특별자치시장･특별자치도지사･시장･군수･구청장 (직인)'),
+      h('p', { style: 'font-size:10pt' }, '※ 이의가 있으면 통지를 받은 날부터 90일 이내 이의신청할 수 있습니다. 옹호기관: ' + s(a['옹호기관명']) + ' ' + s(a['옹호기관연락처'])),
+      c.issues ? h('p', { style: 'font-size:9pt;color:#b42318' }, '[내부 확인용] 이용계획서와 다른 항목 ' + c.issues + '건 있음') : null
+    ]);
+    document.body.classList.add('printing');
+    window.print();
+    setTimeout(function () { document.body.classList.remove('printing'); }, 500);
+  }
+
+  // ---------- 이의신청 ----------
+  function objOpen(o) { return !/처리완료|취하/.test(s(o['처리상태'])); }
+  function renderObjection() {
+    var sub = route.sub || 'open', list = S('이의신청');
+    setSub('objTabs', sub === 'all' ? 'all' : 'open');
+    kpi($('#objKpis'), [
+      { k: '전체 이의신청', v: list.length + '건' },
+      { k: '미처리', v: list.filter(objOpen).length + '건', c: list.filter(objOpen).length ? 'err' : 'ok' },
+      { k: '인용·일부 인용', v: list.filter(function (o) { return /인용/.test(s(o['결정내용'])) && !/기각/.test(s(o['결정내용'])); }).length + '건' },
+      { k: '기각·각하', v: list.filter(function (o) { return /기각|각하/.test(s(o['결정내용'])); }).length + '건' }
+    ]);
+    var q = $('#oQ').value;
+    var rows = list.filter(function (o) { return (sub === 'all' || objOpen(o)) && matchQ(q, [o['성명'], o['기관명'], o['접수번호'], o['관련접수번호']]); })
+      .sort(function (a, b) { return s(b['접수일시']).localeCompare(s(a['접수일시'])); })
+      .map(function (o) {
+        return clickRow(function () { openObjection(o); }, [h('td', null, o['접수번호']), h('td', null, s(o['접수일시']).slice(0, 16)), h('td', null, o['기관명']), h('td', null, o['성명']),
+          h('td', null, o['관련접수번호']), h('td', null, s(o['이의신청사유']).slice(0, 40)), h('td', null, statusBadge(o['처리상태'])), h('td', null, o['결정내용']), h('td', null, s(o['결정일']).slice(0, 10))]);
+      });
+    table($('#objTable'), ['접수번호', '접수일시', '기관', '성명', '관련 자료', '사유', '상태', '결정', '결정일'], rows, sub === 'all' ? '이의신청이 없습니다.' : '미처리 이의신청이 없습니다.');
+  }
+  $('#oQ').addEventListener('input', function () { renderObjection(); });
+  function findAny(id) {
+    var out = null;
+    [['이용계획서', openPlan], ['합의안내서', openAgree], ['정산청구', openSettle]].forEach(function (x) { S(x[0]).forEach(function (r) { if (s(r['접수번호']) === s(id)) out = [x[1], r]; }); });
+    return out;
+  }
+  function openObjection(o) {
+    var rel = findAny(o['관련접수번호']);
+    openDrawer('이의신청 · ' + s(o['성명']), [
+      dl([['접수번호', o['접수번호']], ['접수일시', o['접수일시']], ['기관', o['기관명']], ['성명', o['성명']], ['생년월일', o['생년월일']], ['신청 계정', o['제출자ID']],
+          ['관련 자료', rel ? h('a', { href: '#', on: { click: function (e) { e.preventDefault(); rel[0](rel[1]); } } }, s(o['관련접수번호']) + ' 열기') : o['관련접수번호']],
+          ['합의결과 통지일', o['합의결과통지일']], ['대리인', [s(o['대리인성명']), s(o['대리인관계']), s(o['대리인전화'])].filter(Boolean).join(' · ')]]),
+      h('div', { class: 'sec-title' }, '합의 내용'), h('p', { style: 'white-space:pre-wrap' }, s(o['합의내용']) || '-'),
+      h('div', { class: 'sec-title' }, '이의신청 취지 및 사유'), h('p', { style: 'white-space:pre-wrap' }, s(o['이의신청사유']) || '-'),
+      h('div', { class: 'sec-title' }, '첨부파일'), evList(kids('증빙서류', o['접수번호'])),
+      h('div', { class: 'sec-title' }, '결정 (참여자에게 보이는 내용)'),
+      actionForm('이의신청', o, [
+        { k: '처리상태', opts: ['접수', '검토중', '처리완료', '취하'] },
+        { k: '결정내용', opts: ['', '인용', '일부 인용', '기각', '각하'] },
+        { k: '결정일', type: 'date', def: new Date().toISOString().slice(0, 10) },
+        { k: '결정이유', area: true, wide: true, label: '결정 이유 (참여자에게 보임)' },
+        { k: '처리메모', area: true, wide: true, label: '처리메모 (내부용, 참여자에게 안 보임)' }]),
+      h('p', null, h('button', { class: 'btn', type: 'button', on: { click: function () { printObjection(o); } } }, '이의신청 결과 통지서 인쇄'))
+    ]);
+  }
+  function printObjection(o) {
+    var p = $('#print'); p.textContent = '';
+    add(p, [
+      h('h2', { style: 'text-align:center' }, '개인예산 이의신청 결과 통지서'),
+      h('table', null, h('tbody', null,
+        h('tr', null, h('th', null, '성명'), h('td', null, o['성명']), h('th', null, '생년월일'), h('td', null, o['생년월일'])),
+        h('tr', null, h('th', null, '접수번호'), h('td', null, o['접수번호']), h('th', null, '신청일'), h('td', null, s(o['접수일시']).slice(0, 10))),
+        h('tr', null, h('th', null, '이의신청 사유'), h('td', { colspan: 3, style: 'white-space:pre-wrap' }, o['이의신청사유'])),
+        h('tr', null, h('th', null, '결정 내용'), h('td', { colspan: 3 }, o['결정내용'])),
+        h('tr', null, h('th', null, '결정 이유'), h('td', { colspan: 3, style: 'white-space:pre-wrap' }, o['결정이유'])))),
+      h('p', null, '위와 같이 이의신청에 대한 결과를 알려 드립니다.'),
+      h('p', { style: 'text-align:right' }, s(o['결정일']).slice(0, 10) || '      년    월    일'),
+      h('p', { style: 'text-align:right;font-weight:700' }, '특별자치시장･특별자치도지사･시장･군수･구청장 (직인)')
+    ]);
+    document.body.classList.add('printing');
+    window.print();
+    setTimeout(function () { document.body.classList.remove('printing'); }, 500);
+  }
+
+  // ---------- 권한 관리 ----------
+  var USERS = null, IS_OWNER = false, EDIT_UID = '';
+  var ROLE_NOTE = {
+    '기관담당자': '기관담당자는 자기 기관 이름으로 낸 자료만 보고 고칠 수 있습니다. 기관명을 정확히 적어 주세요(제출 자료의 기관명과 같아야 함).',
+    '참여자': '참여자는 본인 자료만 볼 수 있고 고칠 수 없습니다(이의신청만 가능). 이름과 생년월일이 이용계획서·합의안내서에 적힌 것과 같아야 본인 자료가 보입니다.',
+    '관리자': '관리자는 업무판 전체를 보고 처리상태·승인·이의신청 결정을 저장할 수 있습니다. 관리자 권한은 시트 주인만 줄 수 있습니다. 구글 시트 원본과 코드는 시트 주인만 고칩니다.'
+  };
+  function roleUi() {
+    var r = $('#uRole').value;
+    $('#uAgencyL').classList.toggle('hide', r === '관리자');
+    $('#uBirthL').classList.toggle('hide', r !== '참여자');
+    $('#uPidL').classList.toggle('hide', r !== '참여자');
+    $('#uRoleNote').textContent = ROLE_NOTE[r] || '';
+  }
+  $('#uRole').addEventListener('change', roleUi);
+  function resetUserForm() {
+    EDIT_UID = ''; $('#uFormTitle').textContent = '직접 만들기'; $('#uSave').textContent = '계정 만들기';
+    ['#uId', '#uName', '#uAgency', '#uBirth', '#uPid', '#uRegion'].forEach(function (x) { $(x).value = ''; });
+    var fx = DATA && DATA.me && DATA.me.region; // 지역 관리자는 자기 지역으로 고정
+    $('#uRegion').value = fx || REGION || ''; $('#uRegion').disabled = !!fx;
+    $('#uId').disabled = false; $('#uActive').value = 'Y'; $('#uRole').value = '기관담당자'; $('#uMsg').textContent = '';
+    roleUi();
+  }
+  $('#uNew').addEventListener('click', function () { resetUserForm(); $('#uTemp').classList.add('hide'); $('#uId').focus(); });
+  function copyText(text, done) {
+    function fallback() {
+      var t = h('textarea', { style: 'position:fixed;top:-1000px' }); t.value = text; document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove();
+      if (ok) done(); else prompt('아래 내용을 복사하세요 (Ctrl+C)', text);
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  var APP_URL = 'https://soda2303.github.io/pb-app/'; // 휴대폰 앱 주소 (GitHub Pages)
+  function noticeText(r) {
+    var who = r.role === '기관담당자' ? '기관담당자' : r.role === '참여자' ? '참여자' : '관리자';
+    return '[2026 개인예산제] ' + r.name + '님 ' + who + ' 계정 안내\n' +
+      '휴대폰 앱: ' + APP_URL + ' (열고 [앱 설치] 또는 [홈 화면에 추가])\n' +
+      '컴퓨터: ' + s(DATA && DATA.loginUrl) + '\n' +
+      '아이디: ' + r.id + '\n' +
+      '임시 비밀번호: ' + r.tempPassword + '\n' +
+      '처음 로그인하면 새 비밀번호(영문+숫자 8자 이상)로 바꿔 주세요.';
+  }
+  // 만든 계정(또는 초기화한 비밀번호)을 노란 상자에 보여 줍니다. list: [{ok,id,name,role,tempPassword,error}]
+  function showCreated(list) {
+    var b = $('#uTemp'); b.textContent = '';
+    var good = list.filter(function (r) { return r.ok && r.tempPassword; }), bad = list.filter(function (r) { return !r.ok; });
+    var copyBtn = function (label, text) {
+      var btn = h('button', { class: 'btn', type: 'button' }, label);
+      btn.addEventListener('click', function () { copyText(text, function () { btn.textContent = '복사했습니다 ✓'; setTimeout(function () { btn.textContent = label; }, 2000); }); });
+      return btn;
+    };
+    if (good.length) {
+      add(b, h('div', null, h('b', null, good.length + '개 계정'), ' — 임시 비밀번호는 이 화면을 벗어나면 다시 볼 수 없습니다. [안내문 복사]로 바로 보내 주세요.'));
+      add(b, h('table', null, h('tr', null, h('th', null, '이름'), h('th', null, '역할'), h('th', null, '아이디'), h('th', null, '임시 비밀번호'), h('th', null, '')),
+        good.map(function (r) {
+          return h('tr', null, h('td', null, r.name), h('td', null, r.role), h('td', null, h('code', null, r.id)), h('td', null, h('code', null, r.tempPassword)),
+            h('td', null, copyBtn('안내문 복사', noticeText(r))));
+        })));
+      if (good.length > 1) add(b, copyBtn('전체 안내문 한 번에 복사', good.map(noticeText).join('\n\n')));
+    }
+    if (bad.length) add(b, h('div', { style: 'margin-top:8px;color:var(--err)' }, '만들지 못한 계정: ' + bad.map(function (r) { return r.name + '(' + r.error + ')'; }).join(', ')));
+    b.classList.remove('hide');
+    b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // 제출 자료에 있는데 아직 계정이 없는 기관·참여자
+  function candidates() {
+    var users = USERS || [];
+    var hasAgency = {}, hasPerson = [];
+    users.forEach(function (u) { if (u.role === '기관담당자' && u.agency) hasAgency[s(u.agency)] = true; if (u.role === '참여자') hasPerson.push(u); });
+    var b6 = function (v) { return digits(v).slice(-6); };
+    var agencies = {}, people = {};
+    ['이용계획서', '합의안내서', '정산청구'].forEach(function (n) { S(n).forEach(function (r) { var a = s(r['기관명']); if (a && !hasAgency[a]) agencies[a] = s(r['지역']) || agencies[a] || ''; }); });
+    S('이용계획서').forEach(function (p) {
+      var name = s(p['성명']), birth = s(p['생년월일']);
+      if (!name || !birth) return;
+      if (hasPerson.some(function (u) { return s(u.name) === name && b6(u.birth) === b6(birth); })) return;
+      people[name + '|' + b6(birth)] = { role: '참여자', name: name, birth: birth, agency: s(p['기관명']), pid: s(p['대상자번호']), region: s(p['지역']) };
+    });
+    return { agencies: Object.keys(agencies).sort().map(function (a) { return { role: '기관담당자', name: a + ' 담당자', agency: a, region: agencies[a] === true ? '' : agencies[a] }; }),
+      people: Object.keys(people).sort().map(function (k) { return people[k]; }) };
+  }
+  function bulkCreate(list, btn) {
+    if (!list.length) return;
+    if (list.length > 1 && !confirm(list.length + '개 계정을 한꺼번에 만들까요?')) return;
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    google.script.run.withSuccessHandler(function (res) { showCreated(res); loadUsers(); })
+      .withFailureHandler(function (e) { if (btn) { btn.disabled = false; btn.textContent = '다시 시도'; } if (!authFail(e)) alert((e && e.message) || '만들지 못했습니다.'); }).saveUsersBulk(TOKEN, list);
+  }
+  function drawCandidates() {
+    var box = $('#uCand'); if (!box) return; box.textContent = '';
+    if (!DATA) { add(box, h('p', { class: 'note' }, '자료를 불러오는 중입니다…')); return; }
+    var c = candidates();
+    var section = function (title, list, cols) {
+      var all = h('button', { class: 'btn primary', type: 'button' }, '모두 만들기 (' + list.length + ')');
+      all.addEventListener('click', function () { bulkCreate(list, all); });
+      add(box, h('div', { class: 'cand-h' }, h('b', null, title + ' ' + list.length + (title === '참여자' ? '명' : '곳')), list.length ? all : null));
+      if (!list.length) { add(box, h('p', { class: 'note' }, '모두 계정이 있습니다.')); return; }
+      var wrap = h('div', { class: 'tbl-wrap' }), t = h('table');
+      add(t, h('tr', null, cols.map(function (x) { return h('th', null, x[0]); }), h('th', null, '')));
+      list.forEach(function (r) {
+        var one = h('button', { class: 'btn', type: 'button' }, '만들기');
+        one.addEventListener('click', function () { bulkCreate([r], one); });
+        add(t, h('tr', null, cols.map(function (x) { return h('td', null, r[x[1]]); }), h('td', null, one)));
+      });
+      add(wrap, t); add(box, wrap);
+    };
+    section('기관담당자', c.agencies, [['지역', 'region'], ['기관명', 'agency']]);
+    section('참여자', c.people, [['지역', 'region'], ['이름', 'name'], ['생년월일', 'birth'], ['기관', 'agency']]);
+  }
+  function loadUsers() {
+    if (!$('#userTable')) return;
+    google.script.run.withSuccessHandler(function (d) {
+      USERS = d.users; IS_OWNER = !!(d.me && d.me.owner);
+      $('#uRole option[value="관리자"]').disabled = !IS_OWNER;
+      if (DATA && d.me && d.me.region) DATA.me.region = d.me.region;
+      if (DATA && d.regions) DATA.regions = d.regions;
+      fillRegionSel();
+      if (!EDIT_UID && !$('#uRegion').value) $('#uRegion').value = (DATA && DATA.me && DATA.me.region) || REGION || '';
+      drawUsers();
+    }).withFailureHandler(function (e) { if (!authFail(e)) table($('#userTable'), ['계정'], [], (e && e.message) || '계정 목록을 불러오지 못했습니다.'); }).listUsers(TOKEN);
+  }
+  function drawUsers() {
+    var q = $('#uQ').value, rf = $('#uRoleF').value;
+    var dlist = $('#agencyList'); dlist.textContent = '';
+    var ags = [];
+    (USERS || []).forEach(function (u) { if (u.agency) ags.push(u.agency); });
+    if (DATA) ['이용계획서', '합의안내서', '정산청구'].forEach(function (n) { S(n).forEach(function (r) { if (r['기관명']) ags.push(s(r['기관명'])); }); });
+    ags.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().forEach(function (a) { dlist.appendChild(h('option', { value: a })); });
+    var rows = (USERS || []).filter(function (u) { return (!rf || u.role === rf) && (!REGION || s(u.region) === REGION) && matchQ(q, [u.id, u.name, u.agency, u.region]); }).map(function (u) {
+      var lockAdmin = u.role === '관리자' && !IS_OWNER;
+      return h('tr', null, h('td', null, u.id), h('td', null, badge(u.role, u.role === '관리자' ? 'err' : u.role === '기관담당자' ? 'info' : 'mute')), h('td', null, u.name), h('td', null, s(u.region) || '-'), h('td', null, u.agency),
+        h('td', null, u.birth), h('td', null, u.active ? badge('사용', 'ok') : badge('중지', 'warn')), h('td', null, s(u.last).slice(0, 16) || '-'),
+        h('td', null, lockAdmin ? h('span', { class: 'note' }, '시트 주인만') : h('div', { class: 'row-btns' },
+          h('button', { class: 'btn', type: 'button', on: { click: function () { editUser(u); } } }, '고치기'),
+          h('button', { class: 'btn', type: 'button', on: { click: function () { resetPw(u); } } }, '비밀번호 초기화'))));
+    });
+    table($('#userTable'), ['아이디', '역할', '이름', '지역', '기관', '생년월일', '사용', '마지막 로그인', ''], rows, '계정이 없습니다. 위에서 만들어 주세요.');
+    drawCandidates();
+    if (!(USERS || []).length) $('#uHow').open = true; // 처음이면 만드는 법을 펼쳐 둠
+  }
+  $('#uQ').addEventListener('input', drawUsers);
+  $('#uRoleF').addEventListener('change', drawUsers);
+  function editUser(u) {
+    EDIT_UID = u.id; $('#uFormTitle').textContent = '계정 고치기 · ' + u.id; $('#uSave').textContent = '고친 내용 저장';
+    $('#uId').value = u.id; $('#uId').disabled = true; $('#uRole').value = u.role; $('#uName').value = u.name || '';
+    $('#uAgency').value = u.agency || ''; $('#uRegion').value = u.region || ''; $('#uRegion').disabled = !!(DATA && DATA.me && DATA.me.region); $('#uBirth').value = s(u.birth).slice(0, 10); $('#uPid').value = u.pid || ''; $('#uActive').value = u.active ? 'Y' : 'N';
+    $('#uMsg').textContent = ''; $('#uTemp').classList.add('hide'); roleUi();
+    window.scrollTo(0, 0);
+  }
+  function resetPw(u) {
+    if (!confirm(u.id + ' (' + u.name + ') 계정의 비밀번호를 초기화할까요? 지금 비밀번호로는 더 이상 로그인할 수 없습니다.')) return;
+    google.script.run.withSuccessHandler(function (r) { showCreated([{ ok: true, id: u.id, name: u.name, role: u.role, tempPassword: r.tempPassword }]); })
+      .withFailureHandler(function (e) { if (!authFail(e)) alert(e.message); }).resetPassword(TOKEN, u.id);
+  }
+  $('#uSave').addEventListener('click', function () {
+    var d = { id: $('#uId').value.trim(), role: $('#uRole').value, name: $('#uName').value.trim(), agency: $('#uRole').value === '관리자' ? '' : $('#uAgency').value.trim(),
+      birth: $('#uRole').value === '참여자' ? $('#uBirth').value : '', pid: $('#uRole').value === '참여자' ? $('#uPid').value.trim() : '', active: $('#uActive').value === 'Y',
+      region: $('#uRegion').value.trim(), isNew: !EDIT_UID };
+    var m = $('#uMsg'), b = $('#uSave');
+    b.disabled = true; m.style.color = ''; m.textContent = '저장 중…';
+    google.script.run.withSuccessHandler(function (r) {
+      b.disabled = false; m.textContent = r.created ? '계정을 만들었습니다 (아이디 ' + r.id + ')' : '저장했습니다';
+      if (r.tempPassword) showCreated([{ ok: true, id: r.id, name: d.name, role: d.role, tempPassword: r.tempPassword }]);
+      if (!r.created) resetUserForm();
+      else { var keep = m.textContent; resetUserForm(); m.textContent = keep; }
+      loadUsers();
+    }).withFailureHandler(function (e) { b.disabled = false; if (!authFail(e)) { m.style.color = 'var(--err)'; m.textContent = (e && e.message) || '저장하지 못했습니다'; } }).saveUser(TOKEN, d);
+  });
+  roleUi();
+
+  function authFail(e) {
+    var m = (e && e.message) || '';
+    if (!/로그인|사용이 중지|권한이 없/.test(m)) return false;
+    var box = $('#loading'); box.textContent = ''; box.style.display = ''; box.classList.remove('hide');
+    $$('.page').forEach(function (p) { p.classList.remove('on'); });
+    closeDrawer();
+    var a = h('a', { class: 'btn primary', href: '#' }, '로그인 화면으로');
+    add(box, [h('p', null, m), a]);
+    google.script.run.withSuccessHandler(function (u) { a.setAttribute('href', u); }).getLoginUrl();
+    return true;
+  }
+  $('#logoutBtn').addEventListener('click', function () {
+    google.script.run.withSuccessHandler(function () {
+      try { sessionStorage.removeItem('pbToken'); sessionStorage.removeItem('pbRole'); } catch (e) {}
+      authFail({ message: '로그아웃했습니다. 다시 쓰려면 로그인해 주세요.' });
+    }).logout(TOKEN);
+  });
+
+  // ---------- 링크 열기·복사 ----------
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'), c = e.target.closest('[data-copy]');
+    if (o) { e.preventDefault(); var u = DATA && DATA[o.dataset.open]; if (u && /^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); }
+    if (c) {
+      e.preventDefault(); var v = DATA && DATA[c.dataset.copy];
+      if (v && navigator.clipboard) navigator.clipboard.writeText(v).then(function () { alert('로그인 링크를 복사했습니다.\n' + v); }, function () { prompt('아래 링크를 복사하세요', v); });
+      else if (v) prompt('아래 링크를 복사하세요', v);
+    }
+  });
+
+  // ---------- 데이터 불러오기 ----------
+  function load() {
+    $('#reload').disabled = true;
+    google.script.run.withSuccessHandler(function (d) {
+      DATA = d; $('#loading').classList.add('hide'); $('#loading').style.display = 'none';
+      $('#stamp').textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 기준';
+      $('#reload').disabled = false;
+      if (d.me) { $('#meName').textContent = d.me.name + (d.me.region ? ' · ' + d.me.region : ''); $('#logoutBtn').classList.toggle('hide', !!d.me.owner); }
+      fillRegionSel();
+      $$('[data-open="sheetUrl"]').forEach(function (a) { a.classList.toggle('hide', !d.sheetUrl); });
+      go();
+    }).withFailureHandler(function (e) {
+      $('#reload').disabled = false;
+      if (!authFail(e)) $('#loading').textContent = (e && e.message) || '데이터를 불러오지 못했습니다. 새로고침해 주세요.';
+    }).getBoardData(TOKEN);
+  }
+  $('#reload').addEventListener('click', load);
+  $('#regionSel').addEventListener('change', function () { setRegion(this.value); });
+  go();
+  load();
+})();
+</script>
+</body>
+</html>

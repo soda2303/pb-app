@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="theme-color" content="#1a73c9">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script src="api.js?v=1"></script>
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 개인예산</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css">
+<style>
+  :root { --ink:#111827; --muted:#5f6b7a; --line:#dde3ea; --bg:#f3f6fa; --card:#fff; --accent:#1d5fbf; --soft:#eef4fc; --err:#b42318; --ok:#127a3e; --warn:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg); font-size:16px; line-height:1.55; }
+  header { background:linear-gradient(135deg,#0f2b57,#1d5fbf); color:#fff; padding:18px 18px 54px; }
+  .top { max-width:760px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:2px 0 0; opacity:.85; font-size:14px; }
+  .hbtns { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .hbtns button { font:inherit; font-size:13px; border:1px solid rgba(255,255,255,.5); background:transparent; color:#fff; border-radius:16px; padding:5px 12px; cursor:pointer; }
+  main { max-width:760px; margin:-40px auto 0; padding:0 12px 80px; }
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); background:var(--card); border-radius:14px; box-shadow:0 6px 20px rgba(15,43,87,.12); overflow:hidden; margin-bottom:14px; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; border:0; background:transparent; padding:14px 4px; cursor:pointer; color:var(--muted); border-bottom:3px solid transparent; }
+  .tabs button[aria-selected=true] { color:var(--accent); border-bottom-color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+  .card h2 { font-size:17px; margin:0 0 4px; }
+  .card h3 { font-size:15px; margin:14px 0 6px; }
+  .meta { color:var(--muted); font-size:13px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .badge { display:inline-block; padding:1px 9px; border-radius:10px; font-size:12px; font-weight:700; background:#eef1f5; color:var(--ink); }
+  .badge.ok { background:#e6f4ea; color:var(--ok); } .badge.wait { background:#fff3e0; color:var(--warn); }
+  dl { display:grid; grid-template-columns:minmax(110px,34%) 1fr; gap:6px 12px; margin:12px 0 0; font-size:14px; }
+  dt { color:var(--muted); } dd { margin:0; white-space:pre-wrap; word-break:break-all; }
+  .big { font-size:22px; font-weight:800; color:var(--accent); }
+  .tbl-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:5px 7px; text-align:left; vertical-align:top; }
+  th { background:#f0f3f7; white-space:nowrap; }
+  .empty { text-align:center; color:var(--muted); padding:30px 10px; }
+  .hide { display:none !important; }
+  .btn { font:inherit; font-size:14px; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 14px; cursor:pointer; color:var(--ink); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; padding:12px 20px; width:100%; font-size:16px; }
+  .btn.primary:disabled { opacity:.6; cursor:wait; }
+  .btns { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+  form .f { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:700; margin-bottom:12px; }
+  form .f small { font-weight:400; color:var(--muted); }
+  input, select, textarea { font:inherit; font-weight:400; border:1px solid var(--line); border-radius:8px; padding:10px; width:100%; background:#fff; }
+  textarea { min-height:110px; resize:vertical; }
+  input:focus, select:focus, textarea:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .req::after { content:" *"; color:var(--err); }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .msg { font-weight:700; margin:8px 0 0; min-height:22px; }
+  .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
+  .notice { background:var(--soft); border-radius:10px; padding:12px 14px; font-size:14px; margin-bottom:12px; }
+  .decision { border-left:4px solid var(--accent); background:#f8fafc; padding:10px 12px; margin-top:10px; border-radius:0 8px 8px 0; font-size:14px; }
+  .pwbox { background:#fff; color:var(--ink); border-radius:12px; padding:14px; margin:12px auto 0; max-width:760px; }
+  .pwbox label { display:block; font-size:13px; font-weight:700; margin-bottom:8px; }
+  @media (max-width:520px) { .row3 { grid-template-columns:1fr; } dl { grid-template-columns:1fr; gap:0 0; } dt { margin-top:8px; } .tabs button { font-size:13px; } }
+  @media print {
+    header, .tabs, .btns, .noprint, #objection, .pwbox { display:none !important; }
+    body { background:#fff; } main { margin:0; max-width:none; }
+    body.printing .card:not(.print-me) { display:none !important; }
+    .card { border:0; }
+  }
+
+  /* ===== 새 디자인 (하늘색·둥근 카드·알약 버튼) ===== */
+  :root { --ink:#222; --muted:#666; --line:#e1ebf5; --bg:#f5faff; --card:#fff; --accent:#1a73c9; --accent-soft:#eaf5ff; --soft:#eaf5ff;
+          --sky:#5bb6ff; --sky-soft:#eff8ff; --shadow:0 6px 18px rgba(48,120,190,.08); --calc:#f3f9ff; }
+  body { font-family:"NanumSquareRound","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+         word-break:keep-all; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font-family:inherit; }
+  h1, h2, h3, legend { color:#2b2b2b; letter-spacing:-0.3px; }
+  .card, fieldset { border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+  .btn { border-radius:999px; border:1px solid #d6e4f2; background:#fff; padding:7px 16px; box-shadow:0 2px 6px rgba(48,120,190,.06); }
+  .btn:hover { border-color:var(--sky); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:800; box-shadow:0 4px 12px rgba(26,115,201,.25); }
+  .btn.primary:hover { background:#1666b4; color:#fff; }
+  input, select, textarea { border-radius:10px !important; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--sky) !important; border-color:var(--sky) !important; }
+  .tbl-wrap { border-radius:14px; }
+  th { background:#f3f9ff; color:#555; font-weight:800; }
+  td, th { word-break:keep-all; }
+  .badge { border-radius:999px; }
+  .hide { display:none !important; }
+  .brand-logo { width:34px; height:34px; border-radius:10px; flex:none; }
+  header { background:linear-gradient(120deg,#eaf6ff 0%,#d4ebff 100%); color:#2b2b2b; padding:20px 18px 58px; }
+  .hb { display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:21px; font-weight:800; color:#2b2b2b; }
+  header p { opacity:1; color:#555; }
+  .hbtns button { border:1px solid #b9daf6; background:#fff; color:var(--accent); border-radius:999px; font-weight:700; padding:6px 14px; }
+  .tabs { border-radius:999px; padding:6px; gap:4px; box-shadow:0 8px 22px rgba(48,120,190,.14); }
+  .tabs button { border-radius:999px; border-bottom:0; padding:11px 4px; color:#666; }
+  .tabs button[aria-selected=true] { background:var(--accent); color:#fff; }
+  .card { padding:18px; }
+  .card h2 { font-weight:800; }
+  .badge.ok { background:#e6f4ea; } .badge.wait { background:#fff3e0; }
+  .notice { background:var(--sky-soft); border-radius:14px; }
+  .decision { border-left-color:var(--sky); background:var(--sky-soft); }
+  .btn { border-radius:999px; }
+  .btn.primary { border-radius:999px; }
+  dd { word-break:keep-all; overflow-wrap:break-word; }
+  @media (max-width:520px) { .tabs { border-radius:18px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="hb"><img class="brand-logo" src="https://soda2303.github.io/pb-app/icons/icon-192.png" alt=""><div><h1>내 개인예산</h1><p id="hello">불러오는 중…</p></div></div>
+    <div class="hbtns"><button type="button" id="pwBtn">비밀번호 변경</button><button type="button" id="logoutBtn">로그아웃</button></div>
+  </div>
+  <div id="pwBox" class="pwbox hide">
+    <label>지금 비밀번호<input type="password" id="pwOld" autocomplete="current-password"></label>
+    <label>새 비밀번호 (영문+숫자 8자 이상)<input type="password" id="pwNew" autocomplete="new-password"></label>
+    <label>새 비밀번호 확인<input type="password" id="pwNew2" autocomplete="new-password"></label>
+    <button type="button" class="btn" id="pwSave">비밀번호 바꾸기</button>
+    <p class="msg" id="pwMsg" role="status"></p>
+  </div>
+</header>
+
+<main>
+  <section id="needLogin" class="card empty hide">
+    <p><b>로그인이 필요합니다.</b></p>
+    <p id="needLoginMsg">로그인 시간이 지났거나 로그인하지 않았습니다.</p>
+    <a class="btn primary" id="loginLink" href="#" style="display:block;text-decoration:none">로그인 화면으로</a>
+  </section>
+
+  <div id="app">
+    <nav class="tabs" role="tablist" aria-label="내 자료">
+      <button type="button" role="tab" aria-selected="true" data-tab="plan">이용계획</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="agree">합의 안내서</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="settle">사용·정산</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="objection">이의신청</button>
+    </nav>
+
+    <section id="plan" class="pane"></section>
+    <section id="agree" class="pane hide"></section>
+    <section id="settle" class="pane hide"></section>
+
+    <section id="objection" class="pane hide">
+      <div class="notice">합의 결과나 처리 내용에 동의하지 않으면 <b>이의신청</b>을 할 수 있습니다. 담당 주무관이 검토한 뒤 결과를 이 화면에 알려 드립니다. 내 자료는 볼 수만 있고 직접 고칠 수 없습니다.</div>
+      <div id="objList"></div>
+      <form id="objForm" class="card" autocomplete="off">
+        <h2>이의신청서 작성</h2>
+        <p class="meta" style="margin-bottom:12px">서식 6-2 개인예산 합의결과 이의신청서</p>
+        <label class="f">관련 자료(접수번호)<select id="o_ref"></select></label>
+        <label class="f">합의 결과 통지일<input type="date" id="o_date"></label>
+        <label class="f">합의 내용 <small>이의가 있는 합의 내용을 적어 주세요.</small><textarea id="o_content"></textarea></label>
+        <label class="f"><span class="req">이의신청 취지 및 사유</span><small>무엇이 왜 바뀌어야 하는지 적어 주세요.</small><textarea id="o_reason" required></textarea></label>
+        <h3>대리인 (대신 신청하는 경우만)</h3>
+        <div class="row3">
+          <label class="f">성명<input type="text" id="o_aname"></label>
+          <label class="f">관계<input type="text" id="o_arel" list="rels"></label>
+          <label class="f">전화번호<input type="tel" id="o_atel"></label>
+        </div>
+        <label class="f">첨부파일 <small>근거 자료가 있으면 올려 주세요. 5개, 한 개당 10MB까지.</small><input type="file" id="o_files" multiple accept=".pdf,.jpg,.jpeg,.png,.hwp,.hwpx,.docx"></label>
+        <button type="submit" class="btn primary" id="o_btn">이의신청 제출</button>
+        <p class="msg" id="o_msg" role="status"></p>
+      </form>
+    </section>
+  </div>
+  <datalist id="rels"><option>부</option><option>모</option><option>배우자</option><option>자녀</option><option>형제</option><option>자매</option><option>후견인</option><option>활동지원사</option></datalist>
+</main>
+
+<script>
+(function () {
+  // ---------- 미리보기용 가짜 서버 ----------
+  if (typeof google === 'undefined' || !google.script) {
+    window.__mock = true;
+    var MOCK = {
+      me: { name: '홍길동', agency: '○○장애인복지관' },
+      main: {
+        '이용계획서': [{ '접수번호': 'P-20261201-001', '접수일시': '2026-12-01 10:12:00', '처리상태': '검토중', '기관명': '○○장애인복지관', '제출자': '김담당 (agency01)',
+          '서식종류': '성인용', '구분': '신규', '성명': '홍길동', '생년월일': '1990-03-05', '목표1': '혼자 장보기', '목표2': '', '개인예산_총한도액': '2,800,800', '할당예산_합계': '450,000' }],
+        '합의안내서': [{ '접수번호': 'A-20261202-001', '접수일시': '2026-12-02 09:00:00', '처리상태': '합의완료', '기관명': '○○장애인복지관', '성명': '홍길동', '구분': '신규',
+          '계획수립일': '2026-12-02', '서비스시작일': '2027-01-01', '서비스종결일': '2027-06-30', '총한도액': '2,800,800', '할당예산_합계': '450,000', '본인부담금': '0' }],
+        '정산청구': [{ '접수번호': 'S-20270201-001', '접수일시': '2027-02-01 11:00:00', '처리상태': '승인', '기관명': '○○장애인복지관', '성명': '홍길동', '정산월': '2027-01', '승인액': '120,000', '지급예정일': '2027-02-10' }]
+      },
+      children: {
+        '이용계획_서비스': [{ '접수번호': 'P-20261201-001', '기관명': '○○장애인복지관', '대상자성명': '홍길동', '관련 목표': '목표1', '대분류': '일상생활', '중분류': '이동지원', '서비스 내용': '장보기 동행 교통비', '할당예산(원)': '450,000' }],
+        '이용계획_바우처': [{ '접수번호': 'P-20261201-001', '구분': '장애인 활동지원', '급여량(구간)': '11구간 (180시간)', '차감 이용비율': '15%', '적용 개월': '6' }],
+        '합의안내서_서비스': [{ '접수번호': 'A-20261202-001', '대분류': '일상생활', '중분류': '이동지원', '서비스 내용': '장보기 동행 교통비', '할당예산(원)': '450,000' }],
+        '정산_사용내역': [{ '접수번호': 'S-20270201-001', '사용일': '2027-01-15', '사용처(가맹점)': '○○택시', '금액(원)': '120,000', '결제수단': '바우처카드' }]
+      },
+      objections: [{ '접수번호': 'O-20261210-001', '접수일시': '2026-12-10 15:00:00', '처리상태': '처리완료', '관련접수번호': 'A-20261202-001', '이의신청사유': '이동지원 금액이 너무 적습니다.', '결정내용': '일부 인용', '결정이유': '월 교통비를 실제 이용 횟수에 맞춰 늘렸습니다.', '결정일': '2026-12-20' }]
+    };
+    window.google = { script: { run: (function () {
+      function R(ok, fail) { return {
+        withSuccessHandler: function (f) { return R(f, fail); }, withFailureHandler: function (f) { return R(ok, f); },
+        getMyRecords: function () { setTimeout(function () { ok(JSON.parse(JSON.stringify(MOCK))); }, 200); },
+        getLoginUrl: function () { setTimeout(function () { ok('#login'); }, 50); },
+        logout: function () { setTimeout(function () { ok({ ok: true }); }, 50); },
+        changePassword: function (t, o) { setTimeout(function () { o === 'test1234' ? ok({ ok: true }) : fail(new Error('지금 비밀번호가 맞지 않습니다.')); }, 100); },
+        submitObjection: function (t, d, files) { window.__lastObj = { d: d, files: files }; setTimeout(function () {
+          MOCK.objections.push({ '접수번호': 'O-20261205-002', '접수일시': '2026-12-05 12:00:00', '처리상태': '접수', '관련접수번호': d['관련접수번호'], '이의신청사유': d['이의신청사유'] });
+          ok({ ok: true, id: 'O-20261205-002' }); }, 200); }
+      }; }
+      return R();
+    })() } };
+  }
+
+  // ---------- 설치형 앱(개인예산제 앱) 안에서 열렸을 때: 바깥 창 대신 앱 안에서 화면 이동 ----------
+  var APP = false;
+  try { APP = sessionStorage.getItem('pbApp') === '1'; } catch (e) {}
+  try { google.script.url.getLocation(function (l) { if (l && l.parameter && l.parameter.app === '1') { APP = true; try { sessionStorage.setItem('pbApp', '1'); } catch (e) {} } }); } catch (e) {}
+  function openPage(url) {
+    if (APP) window.top.postMessage({ pbNav: url + (url.indexOf('?') < 0 ? '?' : '&') + 'app=1' }, '*');
+    else window.top.location.href = url;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="https://script.google.com/"]');
+    if (!a || !APP) return;
+    e.preventDefault(); openPage(a.getAttribute('href'));
+  }, true);
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  var TOKEN = '';
+  try { TOKEN = sessionStorage.getItem('pbToken') || ''; } catch (e) {}
+  if (!TOKEN && window.__mock) TOKEN = 'pv';
+  var DATA = null;
+
+  function goLogin(msg) {
+    $('#app').classList.add('hide'); $('#needLogin').classList.remove('hide');
+    $('#hello').textContent = '';
+    if (msg) $('#needLoginMsg').textContent = msg;
+    google.script.run.withSuccessHandler(function (u) { $('#loginLink').setAttribute('href', u); }).getLoginUrl();
+  }
+  function authFail(e) {
+    var m = (e && e.message) || '';
+    if (/로그인|사용이 중지|권한이 없/.test(m)) { goLogin(m); return true; }
+    return false;
+  }
+
+  // ---------- 화면 그리기 ----------
+  var SKIP = { '수정가능': 1, '수정일시': 1, '제출자': 1, '대상자번호': 1 };
+  var STATUS_OK = /합의완료|합의확인|승인|지급완료|처리완료|인용/;
+  function badge(st) { st = st || '접수'; return el('span', { class: 'badge ' + (STATUS_OK.test(st) ? 'ok' : 'wait') }, st); }
+  function kv(rec, first) {
+    var dl = el('dl');
+    var keys = (first || []).filter(function (k) { return rec[k] !== '' && rec[k] != null; });
+    Object.keys(rec).forEach(function (k) { if (keys.indexOf(k) < 0 && !SKIP[k] && ['접수번호', '접수일시', '처리상태'].indexOf(k) < 0 && rec[k] !== '' && rec[k] != null) keys.push(k); });
+    keys.forEach(function (k) { dl.appendChild(el('dt', null, k.replace(/_/g, ' '))); dl.appendChild(el('dd', null, String(rec[k]))); });
+    return dl;
+  }
+  function table(rows) {
+    var cols = [];
+    rows.forEach(function (r) { Object.keys(r).forEach(function (k) { if (['접수번호', '기관명', '대상자성명'].indexOf(k) < 0 && cols.indexOf(k) < 0 && rows.some(function (x) { return x[k] !== '' && x[k] != null; })) cols.push(k); }); });
+    var w = el('div', { class: 'tbl-wrap' }), t = el('table'), h = el('tr');
+    cols.forEach(function (c) { h.appendChild(el('th', null, c)); });
+    t.appendChild(el('thead')).appendChild(h);
+    var tb = el('tbody');
+    rows.forEach(function (r) { var tr = el('tr'); cols.forEach(function (c) { tr.appendChild(el('td', null, r[c] == null ? '' : String(r[c]))); }); tb.appendChild(tr); });
+    t.appendChild(tb); w.appendChild(t); return w;
+  }
+  function kids(sheet, id) { return ((DATA.children || {})[sheet] || []).filter(function (r) { return String(r['접수번호']) === String(id); }); }
+  function recCard(rec, title, opts) {
+    var c = el('article', { class: 'card' });
+    c.appendChild(el('h2', null, title));
+    var m = el('div', { class: 'meta' });
+    m.appendChild(badge(rec['처리상태'])); m.appendChild(el('span', null, rec['접수번호'] + ' · ' + String(rec['접수일시'] || '').slice(0, 10)));
+    c.appendChild(m);
+    if (opts.big) { var b = el('p', { style: 'margin:12px 0 0' }); b.appendChild(el('span', { class: 'meta' }, opts.big[0] + ' ')); b.appendChild(el('span', { class: 'big' }, (rec[opts.big[1]] || '-') + (rec[opts.big[1]] ? '원' : ''))); c.appendChild(b); }
+    c.appendChild(kv(rec, opts.first));
+    (opts.tables || []).forEach(function (t) {
+      var rows = kids(t[0], rec['접수번호']);
+      if (!rows.length) return;
+      c.appendChild(el('h3', null, t[1])); c.appendChild(table(rows));
+    });
+    var btns = el('div', { class: 'btns' });
+    if (opts.print) {
+      var p = el('button', { type: 'button', class: 'btn' }, '🖨 인쇄·PDF 저장');
+      p.addEventListener('click', function () {
+        document.body.classList.add('printing'); c.classList.add('print-me');
+        window.print();
+        setTimeout(function () { document.body.classList.remove('printing'); c.classList.remove('print-me'); }, 500);
+      });
+      btns.appendChild(p);
+    }
+    var o = el('button', { type: 'button', class: 'btn' }, '이 내용에 이의신청');
+    o.addEventListener('click', function () { openObjection(rec['접수번호']); });
+    btns.appendChild(o);
+    c.appendChild(btns);
+    return c;
+  }
+  function fill(pane, list, make, emptyMsg) {
+    pane.innerHTML = '';
+    if (!list.length) { pane.appendChild(el('div', { class: 'card empty' }, emptyMsg)); return; }
+    list.slice().sort(function (a, b) { return String(b['접수일시']).localeCompare(String(a['접수일시'])); }).forEach(function (r) { pane.appendChild(make(r)); });
+  }
+  function draw() {
+    var M = DATA.main || {};
+    var hl = $('#hello'); hl.textContent = '';
+    [DATA.me.name + '님', DATA.me.agency].filter(Boolean).forEach(function (t, i) { // 이름·기관명이 중간에 끊기지 않게
+      if (i) hl.appendChild(document.createTextNode(' · '));
+      var sp = document.createElement('span'); sp.style.whiteSpace = 'nowrap'; sp.textContent = t; hl.appendChild(sp);
+    });
+    fill($('#plan'), M['이용계획서'] || [], function (r) {
+      return recCard(r, '개인예산 이용계획서' + (r['구분'] ? ' (' + r['구분'] + ')' : ''), { big: ['개인예산 총 한도액', '개인예산_총한도액'],
+        first: ['기관명', '목표1', '목표2', '목표3'], tables: [['이용계획_바우처', '바우처별 개인예산'], ['이용계획_서비스', '이용 계획 서비스']] });
+    }, '아직 등록된 이용계획서가 없습니다.');
+    fill($('#agree'), M['합의안내서'] || [], function (r) {
+      return recCard(r, '개인예산 합의 안내서' + (r['구분'] ? ' (' + r['구분'] + ')' : ''), { big: ['할당예산 합계', '할당예산_합계'], print: true,
+        first: ['기관명'], tables: [['합의안내서_서비스', '합의된 서비스']] });
+    }, '아직 합의 안내서가 없습니다.');
+    fill($('#settle'), M['정산청구'] || [], function (r) {
+      return recCard(r, (r['정산월'] || '') + ' 사용·정산', { big: ['승인액', '승인액'], first: ['정산월', '지급예정일'], tables: [['정산_사용내역', '사용 내역']] });
+    }, '아직 정산 내역이 없습니다.');
+    drawObjections();
+    var sel = $('#o_ref'), cur = sel.value;
+    sel.innerHTML = ''; sel.appendChild(el('option', { value: '' }, '선택 안 함'));
+    ['합의안내서', '이용계획서', '정산청구'].forEach(function (t) { (M[t] || []).forEach(function (r) { sel.appendChild(el('option', { value: r['접수번호'] }, r['접수번호'] + ' · ' + t)); }); });
+    sel.value = cur;
+  }
+  function drawObjections() {
+    var box = $('#objList'); box.innerHTML = '';
+    (DATA.objections || []).slice().reverse().forEach(function (o) {
+      var c = el('article', { class: 'card' });
+      c.appendChild(el('h2', null, '이의신청 ' + o['접수번호']));
+      var m = el('div', { class: 'meta' }); m.appendChild(badge(o['처리상태'])); m.appendChild(el('span', null, String(o['접수일시'] || '').slice(0, 10) + (o['관련접수번호'] ? ' · 관련 ' + o['관련접수번호'] : ''))); c.appendChild(m);
+      var dl = el('dl'); dl.appendChild(el('dt', null, '신청 사유')); dl.appendChild(el('dd', null, o['이의신청사유'] || '')); c.appendChild(dl);
+      if (o['결정내용'] || o['결정이유']) {
+        var d = el('div', { class: 'decision' });
+        d.appendChild(el('b', null, '처리 결과' + (o['결정일'] ? ' (' + String(o['결정일']).slice(0, 10) + ')' : '') + ': ' + (o['결정내용'] || '')));
+        if (o['결정이유']) d.appendChild(el('div', null, o['결정이유']));
+        c.appendChild(d);
+      } else c.appendChild(el('p', { class: 'meta' }, '담당 주무관이 검토 중입니다.'));
+      box.appendChild(c);
+    });
+  }
+  function load() {
+    google.script.run.withSuccessHandler(function (d) { DATA = d; draw(); })
+      .withFailureHandler(function (e) { if (!authFail(e)) { $('#plan').innerHTML = ''; $('#plan').appendChild(el('div', { class: 'card empty' }, (e && e.message) || '불러오지 못했습니다.')); } })
+      .getMyRecords(TOKEN);
+  }
+
+  // ---------- 탭 ----------
+  function showTab(t) {
+    $$('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+    $$('.pane').forEach(function (p) { p.classList.toggle('hide', p.id !== t); });
+  }
+  $$('.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+  function openObjection(id) {
+    showTab('objection');
+    $('#o_ref').value = id || '';
+    $('#objForm').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(function () { $('#o_reason').focus(); }, 300);
+  }
+
+  // ---------- 이의신청 제출 ----------
+  function readFiles(inp) {
+    var list = Array.prototype.slice.call(inp.files || []);
+    if (list.length > 5) return Promise.reject(new Error('첨부파일은 5개까지 올릴 수 있습니다.'));
+    var big = list.filter(function (f) { return f.size > 10 * 1024 * 1024; })[0];
+    if (big) return Promise.reject(new Error('10MB가 넘는 파일이 있습니다: ' + big.name));
+    return Promise.all(list.map(function (f) { return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res({ name: f.name, mimeType: f.type, kind: '이의신청 첨부', data: String(r.result).split(',')[1] || '' }); };
+      r.onerror = function () { rej(new Error('파일을 읽지 못했습니다: ' + f.name)); };
+      r.readAsDataURL(f);
+    }); }));
+  }
+  $('#objForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('#o_msg'), btn = $('#o_btn');
+    var data = { '관련접수번호': $('#o_ref').value, '합의결과통지일': $('#o_date').value, '합의내용': $('#o_content').value.trim(), '이의신청사유': $('#o_reason').value.trim(),
+      '대리인성명': $('#o_aname').value.trim(), '대리인관계': $('#o_arel').value.trim(), '대리인전화': $('#o_atel').value.trim() };
+    if (!data['이의신청사유']) { msg.className = 'msg err'; msg.textContent = '이의신청 취지 및 사유를 적어 주세요.'; $('#o_reason').focus(); return; }
+    if (!confirm('이의신청을 제출할까요? 제출한 뒤에는 고칠 수 없습니다.')) return;
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = '제출 중…';
+    readFiles($('#o_files')).then(function (files) {
+      google.script.run.withSuccessHandler(function (r) {
+        btn.disabled = false; $('#objForm').reset();
+        msg.className = 'msg ok'; msg.textContent = '접수되었습니다. 접수번호 ' + r.id;
+        load();
+      }).withFailureHandler(function (e) { btn.disabled = false; if (!authFail(e)) { msg.className = 'msg err'; msg.textContent = (e && e.message) || '제출하지 못했습니다.'; } })
+        .submitObjection(TOKEN, data, files);
+    }).catch(function (e) { btn.disabled = false; msg.className = 'msg err'; msg.textContent = e.message; });
+  });
+
+  // ---------- 계정 ----------
+  $('#logoutBtn').addEventListener('click', function () {
+    google.script.run.withSuccessHandler(function () {
+      try { sessionStorage.removeItem('pbToken'); sessionStorage.removeItem('pbRole'); } catch (e) {}
+      goLogin('로그아웃했습니다.');
+    }).logout(TOKEN);
+  });
+  $('#pwBtn').addEventListener('click', function () { $('#pwBox').classList.toggle('hide'); });
+  $('#pwSave').addEventListener('click', function () {
+    var m = $('#pwMsg'), n = $('#pwNew').value;
+    if (n !== $('#pwNew2').value) { m.className = 'msg err'; m.textContent = '새 비밀번호 두 칸이 서로 다릅니다.'; return; }
+    m.className = 'msg'; m.textContent = '바꾸는 중…';
+    google.script.run.withSuccessHandler(function () {
+      m.className = 'msg ok'; m.textContent = '비밀번호를 바꿨습니다.';
+      $('#pwOld').value = $('#pwNew').value = $('#pwNew2').value = '';
+      try { sessionStorage.removeItem('pbMustChange'); } catch (e) {}
+      setTimeout(function () { $('#pwBox').classList.add('hide'); m.textContent = ''; }, 1500);
+    }).withFailureHandler(function (e) { if (!authFail(e)) { m.className = 'msg err'; m.textContent = e.message; } }).changePassword(TOKEN, $('#pwOld').value, n);
+  });
+  try { if (sessionStorage.getItem('pbMustChange') === '1') { $('#pwBox').classList.remove('hide'); $('#pwMsg').textContent = '임시 비밀번호입니다. 먼저 새 비밀번호로 바꿔 주세요.'; } } catch (e) {}
+
+  load();
+})();
+</script>
+</body>
+</html>

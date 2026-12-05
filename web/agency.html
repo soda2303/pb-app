@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="theme-color" content="#1a73c9">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script src="api.js?v=1"></script>
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인예산제 자료 제출</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css">
+<style>
+  :root { --ink:#1f2933; --muted:#5f6b7a; --line:#d5dbe3; --bg:#f5f7fa; --card:#fff; --accent:#1d5fbf; --accent-soft:#eef4fc; --err:#b42318; --ok:#127a3e; --calc:#f3f6fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg); font-size:15px; line-height:1.5; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:20px 24px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 80px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  fieldset { border:1px solid var(--line); border-radius:10px; background:var(--card); margin:0 0 16px; padding:14px 20px 18px; min-width:0; }
+  legend { font-weight:700; font-size:16px; padding:0 6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px 16px; }
+  .wide { grid-column:1/-1; }
+  .f { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  .f > span.req::after { content:" *"; color:var(--err); }
+  input[type=text], input[type=tel], input[type=email], input[type=date], input[type=number], input[type=password], input[type=month], select, textarea {
+    font:inherit; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:7px 9px; background:#fff; width:100%; }
+  input[readonly] { background:var(--calc); font-weight:700; font-variant-numeric:tabular-nums; }
+  textarea { min-height:60px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent); }
+  .opts { display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--ink); font-size:14px; padding:4px 0; }
+  .opts label { display:inline-flex; align-items:center; gap:5px; cursor:pointer; }
+  .group-title { font-size:14px; font-weight:700; color:var(--ink); margin:16px 0 6px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tabs button { font:inherit; font-weight:700; padding:10px 18px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .tabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .hide { display:none !important; }
+  .tbl-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:5px 6px; vertical-align:top; }
+  th { background:#f0f3f7; font-weight:600; font-size:13px; white-space:nowrap; text-align:left; }
+  td input, td select, td textarea { padding:5px 6px; min-width:90px; }
+  td textarea { min-height:44px; }
+  td .ex { color:var(--muted); font-size:12px; margin-bottom:4px; }
+  .btn { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; color:var(--ink); margin-top:6px; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn.del { padding:4px 8px; color:var(--err); margin:0; }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; padding:12px 28px; font-size:16px; }
+  .btn.primary:disabled { opacity:.6; cursor:wait; }
+  .hint { font-size:13px; color:var(--muted); margin:6px 0 0; }
+  .totals { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px 16px; margin-top:10px; padding:12px; background:var(--accent-soft); border-radius:8px; }
+  .sum { margin-top:8px; font-size:14px; }
+  .warn { color:var(--err); font-weight:700; }
+  .submit-bar { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .msg { font-weight:700; }
+  .msg.err { color:var(--err); }
+  .fileslots { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px 16px; }
+  .fileslots label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--ink); font-weight:600; border:1px dashed var(--line); border-radius:8px; padding:10px; }
+  .fileslots input { font-size:13px; font-weight:400; }
+  .done { text-align:center; padding:40px 20px; }
+  .done .id { font-size:24px; font-weight:800; color:var(--accent); margin:10px 0; }
+  .whobar { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .whobar h2 { margin:0 0 2px; }
+  .whobtns { display:flex; gap:6px; }
+  .whobtns .btn { margin:0; }
+  .pwbox { margin-top:12px; padding:12px; background:var(--accent-soft); border-radius:8px; }
+  .tabs { flex-wrap:wrap; }
+  .editbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:#fff6e5; border:1px solid #f0c36d; border-radius:8px; padding:10px 14px; margin-bottom:16px; font-size:14px; }
+  .editbar .btn { margin:0; }
+  .mine-filter { margin:8px 0 10px; max-width:320px; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:700; background:#eef1f5; }
+  .badge.lock { background:#e6f4ea; color:var(--ok); }
+  #mine td { vertical-align:middle; }
+  a.btn.primary { display:inline-block; text-decoration:none; }
+  @media (max-width:640px) {
+    header { padding:14px 16px; } main { padding:12px 10px 60px; }
+    .tabs button { flex:1 1 45%; padding:10px 8px; font-size:14px; }
+    fieldset { padding:10px 12px 14px; }
+  }
+
+  /* ===== 새 디자인 (하늘색·둥근 카드·알약 버튼) ===== */
+  :root { --ink:#222; --muted:#666; --line:#e1ebf5; --bg:#f5faff; --card:#fff; --accent:#1a73c9; --accent-soft:#eaf5ff; --soft:#eaf5ff;
+          --sky:#5bb6ff; --sky-soft:#eff8ff; --shadow:0 6px 18px rgba(48,120,190,.08); --calc:#f3f9ff; }
+  body { font-family:"NanumSquareRound","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+         word-break:keep-all; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font-family:inherit; }
+  h1, h2, h3, legend { color:#2b2b2b; letter-spacing:-0.3px; }
+  .card, fieldset { border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+  .btn { border-radius:999px; border:1px solid #d6e4f2; background:#fff; padding:7px 16px; box-shadow:0 2px 6px rgba(48,120,190,.06); }
+  .btn:hover { border-color:var(--sky); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:800; box-shadow:0 4px 12px rgba(26,115,201,.25); }
+  .btn.primary:hover { background:#1666b4; color:#fff; }
+  input, select, textarea { border-radius:10px !important; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--sky) !important; border-color:var(--sky) !important; }
+  .tbl-wrap { border-radius:14px; }
+  th { background:#f3f9ff; color:#555; font-weight:800; }
+  td, th { word-break:keep-all; }
+  .badge { border-radius:999px; }
+  .hide { display:none !important; }
+  .brand-logo { width:34px; height:34px; border-radius:10px; flex:none; }
+  header { background:linear-gradient(120deg,#eaf6ff 0%,#d4ebff 100%); border-bottom:1px solid #d3e8fb; padding:26px 24px; }
+  header h1 { display:flex; align-items:center; gap:10px; font-size:21px; font-weight:800; max-width:1180px; margin:0 auto; }
+  header p { color:#555; max-width:1180px; margin:8px auto 0; }
+  main { padding-top:24px; }
+  fieldset { padding:18px 22px 22px; }
+  legend { font-weight:800; color:var(--accent); background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 14px; font-size:15px; }
+  .f { color:#555; font-weight:700; }
+  .tabs { gap:8px; }
+  .tabs button { border-radius:999px; border:1px solid #d6e4f2; background:#fff; padding:10px 20px; box-shadow:0 2px 6px rgba(48,120,190,.06); color:#333; }
+  .tabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn { margin-top:6px; }
+  .btn.primary { padding:13px 32px; }
+  .totals, .pwbox { background:var(--sky-soft); border-radius:16px; }
+  .fileslots label { border:1px dashed #b9daf6; border-radius:14px; background:#fbfdff; }
+  .editbar { border-radius:14px; }
+  .done .id { color:var(--accent); }
+  .group-title { color:var(--accent); font-weight:800; }
+  table { border-radius:12px; }
+  td input, td select, td textarea { border-radius:8px !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="brand-logo" src="https://soda2303.github.io/pb-app/icons/icon-192.png" alt="">2026 장애인 개인예산제 · 위탁기관 자료 제출</h1>
+  <p>이용계획서·합의 안내서·정산 청구를 제출합니다. 우리 기관이 낸 자료만 보이고, 주무관이 처리 완료(합의완료·승인·지급완료)하기 전까지는 직접 고칠 수 있습니다. 고친 기록은 모두 남습니다.</p>
+</header>
+<main>
+  <section id="needLogin" class="card done hide">
+    <div><b>로그인이 필요합니다.</b></div>
+    <p class="hint" id="needLoginMsg">로그인 시간이 지났거나 로그인하지 않았습니다.</p>
+    <p><a class="btn primary" id="loginLink" href="#">로그인 화면으로</a></p>
+  </section>
+
+  <div id="app">
+  <section class="card" aria-labelledby="who">
+    <div class="whobar">
+      <div><h2 id="who">제출 기관</h2><div id="meLine" class="hint">로그인 정보를 확인하는 중…</div></div>
+      <div class="whobtns"><button type="button" class="btn" id="pwBtn">비밀번호 변경</button><button type="button" class="btn" id="logoutBtn">로그아웃</button></div>
+    </div>
+    <div id="pwBox" class="pwbox hide">
+      <div class="grid">
+        <label class="f"><span>지금 비밀번호</span><input type="password" id="pwOld" autocomplete="current-password"></label>
+        <label class="f"><span>새 비밀번호 (영문+숫자 8자 이상)</span><input type="password" id="pwNew" autocomplete="new-password"></label>
+        <label class="f"><span>새 비밀번호 확인</span><input type="password" id="pwNew2" autocomplete="new-password"></label>
+      </div>
+      <div class="submit-bar"><button type="button" class="btn" id="pwSave">비밀번호 바꾸기</button><span class="msg" id="pwMsg" role="status"></span></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <label class="f hide" id="agencyWrap"><span class="req">기관명 (관리자 대리 입력)</span><input type="text" id="agency" placeholder="예) ○○장애인복지관"></label>
+      <label class="f"><span>제출자 연락처</span><input type="tel" id="submitterPhone"></label>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="plan">개인예산 이용계획서</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="agree">합의 안내서</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="settle">정산 청구</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="mine">우리 기관 제출 목록</button>
+  </div>
+
+  <div id="editBar" class="editbar hide" role="status">
+    <span>✏️ <b id="editTxt"></b> 수정 중입니다. 고친 뒤 아래 <b>수정 저장</b>을 누르세요. 이전 내용은 수정이력에 남습니다.</span>
+    <button type="button" class="btn" id="editCancel">수정 취소</button>
+  </div>
+
+  <section id="mine" class="card hide" aria-labelledby="mineH">
+    <h2 id="mineH">우리 기관 제출 목록</h2>
+    <p class="hint">처리상태가 <b>합의완료·합의확인·승인·지급완료</b>가 되면 잠겨서 고칠 수 없습니다. 그때는 담당 주무관에게 요청해 주세요. 첨부파일은 지울 수 없고, 수정할 때 새 파일을 더 올릴 수 있습니다.</p>
+    <div class="mine-filter"><input type="text" id="mineQ" placeholder="대상자 이름·접수번호로 찾기" aria-label="제출 목록 검색"></div>
+    <div class="tbl-wrap"><table><thead><tr><th>접수번호</th><th>서식</th><th>대상자</th><th>접수일시</th><th>처리상태</th><th>최근 수정</th><th></th></tr></thead><tbody id="mineBody"><tr><td colspan="7">불러오는 중…</td></tr></tbody></table></div>
+  </section>
+
+  <!-- ================= 이용계획서 ================= -->
+  <form id="plan" data-type="이용계획서" autocomplete="off">
+    <fieldset>
+      <legend>기본 정보</legend>
+      <div class="grid">
+        <div class="f wide"><span class="req">서식 종류</span>
+          <div class="opts" data-k="서식종류" data-type="radio" data-opts="성인용|아동·청소년용(보호자 응답)" data-default="성인용" id="target"></div></div>
+        <div class="f"><span class="req">구분</span>
+          <div class="opts" data-k="구분" data-type="radio" data-opts="신규|변경" data-default="신규"></div></div>
+        <label class="f"><span>변경 사유</span><input type="text" data-k="변경사유"></label>
+        <label class="f"><span>작성일</span><input type="date" data-k="작성일"></label>
+        <label class="f"><span>작성자</span><input type="text" data-k="작성자"></label>
+        <div class="f wide"><span>장소</span>
+          <div class="opts" data-k="장소" data-type="radio" data-opts="집|직장(또는 직장 인근)|학교(또는 학교 인근)|기타"></div></div>
+        <label class="f"><span>장소 기타</span><input type="text" data-k="장소_기타"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>1. 개인정보</legend>
+      <div class="grid">
+        <label class="f"><span class="req">성명</span><input type="text" data-k="성명"></label>
+        <label class="f"><span>생년월일</span><input type="date" data-k="생년월일"></label>
+        <div class="f"><span>성별</span><div class="opts" data-k="성별" data-type="radio" data-opts="남|여"></div></div>
+        <label class="f"><span>연락처</span><input type="tel" data-k="연락처"></label>
+        <label class="f"><span>비상연락처</span><input type="tel" data-k="비상연락처"></label>
+        <label class="f"><span>전자우편</span><input type="email" data-k="전자우편"></label>
+        <label class="f"><span>대리인 성명</span><input type="text" data-k="대리인성명"></label>
+        <label class="f"><span>대리인 생년월일</span><input type="date" data-k="대리인생년월일"></label>
+        <label class="f"><span>신청인과의 관계</span><input type="text" data-k="대리인관계" list="rels"></label>
+        <label class="f wide"><span>주소</span><input type="text" data-k="주소"></label>
+        <label class="f"><span>거주지 형태</span><select data-k="거주지형태"><option></option><option>단독주택</option><option>아파트</option><option>연립･다세대주택</option><option>기타</option></select></label>
+        <label class="f"><span>점유유형</span><select data-k="점유유형"><option></option><option>자가</option><option>전세</option><option>월세</option><option>기타</option></select></label>
+        <div class="f wide"><span>가구특성 (중복 선택)</span>
+          <div class="opts" data-k="가구특성" data-type="checkbox" data-opts="기초생활수급자|차상위계층|독거가구|한부모가구|맞벌이가구|조손가구|다장애인가구|비장애 미성년 형제자매 동반가구|장기투병 가족 동반가구|기타"></div></div>
+        <label class="f"><span>가구특성 기타</span><input type="text" data-k="가구특성_기타"></label>
+        <label class="f"><span>차량 소유</span><select data-k="차량소유"><option></option><option>자가 차량 소유</option><option>자가 차량 미소유</option></select></label>
+        <label class="f only-adult"><span>운전 여부</span><select data-k="운전여부"><option></option><option>운전함</option><option>운전 안 함</option></select></label>
+      </div>
+
+      <p class="group-title">사회활동 (해당하는 것만)</p>
+      <div class="grid">
+        <label class="f only-adult"><span>직장명</span><input type="text" data-k="직장명"></label>
+        <label class="f only-adult"><span>직장 이동수단</span><input type="text" data-k="직장_이동수단" list="moves"></label>
+        <label class="f"><span>학교명</span><input type="text" data-k="학교명"></label>
+        <label class="f"><span>학교 이동수단</span><input type="text" data-k="학교_이동수단" list="moves"></label>
+        <label class="f"><span>여가활동 내용</span><input type="text" data-k="여가활동"></label>
+        <label class="f"><span>여가 이동수단</span><input type="text" data-k="여가_이동수단" list="moves"></label>
+      </div>
+      <datalist id="moves"><option>대중교통</option><option>자가용 차량</option><option>보호자 차량</option><option>통근버스</option><option>도보</option></datalist>
+
+      <p class="group-title">장애</p>
+      <div class="grid">
+        <label class="f"><span>주장애유형</span><input type="text" data-k="주장애유형" list="dtypes"></label>
+        <label class="f"><span>부장애유형</span><input type="text" data-k="부장애유형" list="dtypes"></label>
+        <label class="f"><span>장애정도</span><select data-k="장애정도"><option></option><option>심한 장애인</option><option>심하지 않은 장애인</option></select></label>
+        <div class="f"><span>보장구</span><div class="opts" data-k="보장구사용" data-type="radio" data-opts="사용|미사용"></div></div>
+        <div class="f wide"><span>사용 보장구 (중복 선택)</span>
+          <div class="opts" data-k="보장구종류" data-type="checkbox" data-opts="전동 휠체어|수동 휠체어|전동 스쿠터|후방지지 워커|기타"></div></div>
+        <label class="f"><span>보장구 기타</span><input type="text" data-k="보장구_기타"></label>
+      </div>
+      <datalist id="dtypes"><option>지체</option><option>뇌병변</option><option>시각</option><option>청각</option><option>언어</option><option>지적</option><option>자폐성</option><option>정신</option><option>신장</option><option>심장</option><option>호흡기</option><option>간</option><option>안면</option><option>장루･요루</option><option>뇌전증</option></datalist>
+
+      <p class="group-title">가족사항 · 관계인</p>
+      <div class="rep" data-rep="family"></div>
+
+      <p class="group-title">급여 환급계좌</p>
+      <div class="grid">
+        <label class="f"><span>성명</span><input type="text" data-k="환급계좌_성명"></label>
+        <label class="f"><span>금융기관명</span><input type="text" data-k="환급계좌_금융기관"></label>
+        <label class="f"><span>계좌번호</span><input type="text" data-k="환급계좌_계좌번호" inputmode="numeric"></label>
+        <label class="f"><span>예금주</span><input type="text" data-k="환급계좌_예금주"></label>
+      </div>
+
+      <p class="group-title">본인부담금</p>
+      <div class="grid">
+        <label class="f"><span>본인부담금 대상 여부</span><select data-k="본인부담금_대상"><option></option><option>납부 대상</option><option>면제</option></select></label>
+        <label class="f"><span>본인부담금 월 금액(원)</span><input type="number" min="0" data-k="본인부담금_월금액"></label>
+        <label class="f"><span>납부 현황</span><select data-k="본인부담금_납부현황"><option></option><option>전액 납부</option><option>일부 납부</option><option>미납</option><option>해당 없음(면제)</option></select></label>
+        <label class="f"><span>납부 금융기관</span><input type="text" data-k="본인부담금_납부금융기관"></label>
+        <label class="f"><span>납부 계좌번호</span><input type="text" data-k="본인부담금_납부계좌번호" inputmode="numeric"></label>
+        <label class="f"><span>납부 계좌 예금주</span><input type="text" data-k="본인부담금_납부예금주"></label>
+        <label class="f"><span>계좌 확인</span><select data-k="본인부담금_계좌확인"><option></option><option>확인 완료</option><option>확인 필요</option></select></label>
+        <label class="f"><span>확인일</span><input type="date" data-k="본인부담금_확인일"></label>
+        <label class="f wide"><span>본인부담금 관련 메모</span><input type="text" data-k="본인부담금_메모" placeholder="예) 활동지원 본인부담금 잔액 있음, 수시환급 신청 예정 등"></label>
+      </div>
+
+      <p class="group-title">사용 카드 정보 (바우처카드 · 결제 카드)</p>
+      <p class="hint" style="margin-top:0">카드번호는 보안을 위해 <strong>뒤 4자리만</strong> 적어 주세요. 카드 사본은 아래 증빙서류에 올려 주세요.</p>
+      <div class="rep" data-rep="cards"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. 현재 이용서비스 현황</legend>
+      <p class="hint" style="margin-top:0">서비스마다 구간을 고르면 월 급여액이 자동으로 들어갑니다(금액이 비어 있으면 직접 입력). 개인예산으로 돌릴 차감 이용비율을 고르면 개인예산 월 이용금액이 계산됩니다.</p>
+      <div class="rep" data-rep="cur"></div>
+      <div class="totals">
+        <label class="f"><span>급여 전체 월 한도액 합계(원)</span><input type="text" readonly data-k="현재_급여월한도액_합계" id="curTotal"></label>
+        <label class="f"><span>개인예산 월 이용금액 합계(원)</span><input type="text" readonly data-k="현재_개인예산월이용액_합계" id="curPB"></label>
+      </div>
+      <p class="group-title">장애인 활동지원 세부 (이용 시)</p>
+      <div class="grid">
+        <label class="f"><span>신체:가사:사회 사용비율 (합 100)</span><input type="text" data-k="활동지원_사용비율" placeholder="예) 50:20:30"></label>
+        <label class="f"><span>활동보조 이용</span><input type="text" data-k="활동지원_활동보조" placeholder="월 ○회(○시간/회)"></label>
+        <label class="f"><span>방문목욕 이용</span><input type="text" data-k="활동지원_방문목욕" placeholder="월 ○회(○시간/회)"></label>
+        <label class="f"><span>방문간호 이용</span><input type="text" data-k="활동지원_방문간호" placeholder="월 ○회(○시간/회)"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. 현재 일상생활</legend>
+      <div id="daily" class="grid"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. 개인예산 지원영역 욕구사정</legend>
+      <p class="hint" style="margin-top:0">회색 글씨는 지원 예시입니다. 그 아래 칸에 실제 지원 내용을 적어 주세요. 해당 없는 줄은 비워 두면 됩니다.</p>
+      <div class="tbl-wrap"><table id="needs"><thead><tr><th>대분류</th><th>중분류</th><th>지원 내용 (예시 참고)</th><th>제한점</th><th>욕구와 희망</th></tr></thead><tbody></tbody></table></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. 개인예산 이용계획</legend>
+      <div class="grid">
+        <label class="f wide"><span>목표 1</span><textarea data-k="목표1"></textarea></label>
+        <label class="f wide"><span>목표 2</span><textarea data-k="목표2"></textarea></label>
+        <label class="f wide"><span>목표 3</span><textarea data-k="목표3"></textarea></label>
+      </div>
+
+      <p class="group-title">개인예산 이용 비율 (바우처별 · 시범사업 기간 최대 6개월)</p>
+      <p class="hint" style="margin-top:0">기간 중 구간이나 비율이 바뀌면 줄을 나눠 적어 주세요. 예) 11구간 20% 1개월 + 11구간 10% 3개월 + 9구간 10% 1개월</p>
+      <div class="rep" data-rep="vplan"></div>
+      <button type="button" class="btn" id="loadCur">2번 현재 이용서비스에서 불러오기</button>
+      <div class="totals">
+        <label class="f"><span>개인예산 월 한도액(원)</span><input type="text" readonly data-k="개인예산_월한도액" id="pbMonth"></label>
+        <label class="f"><span>개인예산 총 한도액(원)</span><input type="text" readonly data-k="개인예산_총한도액" id="pbTotal"></label>
+        <label class="f wide"><span>한도액 세부산출내역 (자동)</span><input type="text" readonly data-k="한도액_산출내역" id="pbCalc"></label>
+      </div>
+      <div class="sum" id="vplanWarn"></div>
+
+      <p class="group-title">서비스 계획 (할당예산은 실제 가격이 아니라 한도액 안에서 나눈 금액)</p>
+      <div class="rep" data-rep="plan"></div>
+      <div class="sum" id="planSum"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. 개인정보 수집·이용 및 제공 동의</legend>
+      <div class="grid">
+        <div class="f"><span>개인정보 수집·이용</span><div class="opts" data-k="동의_개인정보" data-type="radio" data-opts="동의함|동의하지 않음"></div></div>
+        <div class="f"><span>고유식별정보 수집</span><div class="opts" data-k="동의_고유식별정보" data-type="radio" data-opts="동의함|동의하지 않음"></div></div>
+        <div class="f"><span>문자 메시지 수신</span><div class="opts" data-k="동의_문자수신" data-type="radio" data-opts="동의함|동의하지 않음"></div></div>
+        <label class="f"><span>동의일</span><input type="date" data-k="동의일"></label>
+      </div>
+      <p class="hint">서명한 동의서·계획서 원본은 아래 첨부파일로 올려 주세요.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>증빙서류</legend>
+      <div class="fileslots" data-kinds="가족관계증명서|주민등록증(신분증)|카드 사본(바우처카드·결제카드)|서명본(계획서·동의서)|기타"></div>
+      <p class="hint">주민등록증은 <strong>주민등록번호 뒷자리를 가린 사본</strong>으로 올려 주세요. 파일당 10MB, 합계 25MB.</p>
+    </fieldset>
+
+    <div class="submit-bar"><button type="submit" class="btn primary">이용계획서 제출</button><span class="msg" role="status"></span></div>
+  </form>
+
+  <!-- ================= 합의 안내서 ================= -->
+  <form id="agree" data-type="합의안내서" class="hide" autocomplete="off">
+    <fieldset>
+      <legend>합의 안내서</legend>
+      <div class="grid">
+        <div class="f"><span class="req">구분</span>
+          <div class="opts" data-k="구분" data-type="radio" data-opts="신규|변경" data-default="신규" id="agreeKind"></div></div>
+        <label class="f"><span class="req">성명</span><input type="text" data-k="성명"></label>
+        <label class="f"><span>대상자번호</span><input type="text" data-k="대상자번호"></label>
+        <label class="f"><span>연락처</span><input type="tel" data-k="연락처"></label>
+        <label class="f wide"><span>주소</span><input type="text" data-k="주소"></label>
+        <label class="f"><span class="kind-label">계획수립일</span><input type="date" data-k="계획수립일"></label>
+        <label class="f"><span class="kind-label">서비스 시작일</span><input type="date" data-k="서비스시작일"></label>
+        <label class="f"><span class="kind-label">서비스 종결일</span><input type="date" data-k="서비스종결일"></label>
+        <label class="f"><span>한도액 월(원)</span><input type="number" data-k="한도액_월" min="0"></label>
+        <label class="f"><span>한도액 총(원)</span><input type="number" data-k="한도액_총" min="0" id="agreeLimit"></label>
+      </div>
+      <div class="grid only-change" style="margin-top:12px">
+        <label class="f"><span>변경 전 (월 금액 × 개월)</span><input type="text" data-k="변경전" placeholder="예) 598,800원 × 3개월"></label>
+        <label class="f"><span>변경 후 (월 금액 × 개월)</span><input type="text" data-k="변경후" placeholder="예) 399,100원 × 3개월"></label>
+      </div>
+      <p class="group-title">합의 내용</p>
+      <div class="rep" data-rep="agree"></div>
+      <div class="sum" id="agreeSum"></div>
+      <p class="group-title">본인부담금</p>
+      <div class="grid">
+        <label class="f"><span>본인부담금 월 금액(원)</span><input type="number" min="0" data-k="본인부담금_월금액"></label>
+        <label class="f"><span>납부 금융기관</span><input type="text" data-k="본인부담금_납부금융기관"></label>
+        <label class="f"><span>납부 계좌번호</span><input type="text" data-k="본인부담금납부계좌" inputmode="numeric"></label>
+        <label class="f"><span>예금주</span><input type="text" data-k="본인부담금_납부예금주"></label>
+        <label class="f"><span>계좌 확인</span><select data-k="본인부담금_계좌확인"><option></option><option>확인 완료</option><option>확인 필요</option></select></label>
+      </div>
+      <div class="grid" style="margin-top:12px">
+        <label class="f"><span>안내(통지)일</span><input type="date" data-k="안내일"></label>
+        <label class="f"><span>옹호기관명</span><input type="text" data-k="옹호기관명"></label>
+        <label class="f"><span>옹호기관 연락처</span><input type="tel" data-k="옹호기관연락처"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>증빙서류</legend>
+      <div class="fileslots" data-kinds="합의 안내서(직인본)|기타"></div>
+      <p class="hint">파일당 10MB, 합계 25MB.</p>
+    </fieldset>
+    <div class="submit-bar"><button type="submit" class="btn primary">합의 안내서 제출</button><span class="msg" role="status"></span></div>
+  </form>
+
+  <!-- ================= 정산 청구 ================= -->
+  <form id="settle" data-type="정산청구" class="hide" autocomplete="off">
+    <fieldset>
+      <legend>정산 청구 기본 정보</legend>
+      <div class="grid">
+        <label class="f"><span class="req">대상자 성명</span><input type="text" data-k="성명"></label>
+        <label class="f"><span>생년월일</span><input type="date" data-k="생년월일"></label>
+        <label class="f"><span>대상자번호</span><input type="text" data-k="대상자번호"></label>
+        <label class="f"><span class="req">정산 대상월</span><input type="month" data-k="정산월"></label>
+        <label class="f"><span>지급받을 환급계좌</span><input type="text" data-k="환급계좌" placeholder="은행 / 계좌번호 / 예금주"></label>
+        <label class="f"><span>환급계좌 확인</span><select data-k="환급계좌_확인"><option></option><option>이용계획서와 동일</option><option>변경(서식8 첨부)</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>사용 내역</legend>
+      <p class="hint" style="margin-top:0"><strong>바우처카드</strong>로 결제한 건은 카드 승인내역으로 정산합니다(승인번호 기재). 그 밖의 결제(본인 카드·현금·계좌이체)는 <strong>현금영수증·전자세금계산서·카드 매출전표 등 증빙</strong>을 꼭 올려 주세요.</p>
+      <div class="rep" data-rep="settle"></div>
+      <div class="totals">
+        <label class="f"><span>청구 합계(원)</span><input type="text" readonly data-k="청구합계" id="stTotal"></label>
+        <label class="f"><span>바우처카드 결제(원)</span><input type="text" readonly data-k="바우처카드합계" id="stCard"></label>
+        <label class="f"><span>직접 증빙 확인 필요(원)</span><input type="text" readonly data-k="직접증빙합계" id="stDirect"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>증빙서류</legend>
+      <div class="fileslots" data-kinds="바우처카드 승인내역|카드 매출전표|현금영수증|전자세금계산서|거래명세서|확인서(서식15)|환급계좌 변경 신청서(서식8)|기타"></div>
+      <p class="hint">파일당 10MB, 합계 25MB. 여러 장이면 한 칸에 여러 파일을 함께 고를 수 있습니다.</p>
+    </fieldset>
+    <div class="submit-bar"><button type="submit" class="btn primary">정산 청구 제출</button><span class="msg" role="status"></span></div>
+  </form>
+
+  <section id="done" class="card done hide" aria-live="polite">
+    <div id="doneTxt">제출이 완료되었습니다.</div>
+    <div class="id" id="doneId"></div>
+    <div class="hint">위 접수번호를 기록해 두세요. 처리 완료 전까지는 <b>우리 기관 제출 목록</b>에서 고칠 수 있습니다.</div>
+    <p><button type="button" class="btn" id="again">다른 건 제출하기</button> <button type="button" class="btn" id="toMine">제출 목록 보기</button></p>
+  </section>
+  </div>
+
+  <datalist id="rels"><option>부</option><option>모</option><option>배우자</option><option>자녀</option><option>형제</option><option>자매</option><option>조부</option><option>조모</option><option>활동지원사</option><option>기관담당자</option><option>주무관</option></datalist>
+</main>
+
+<script>
+(function () {
+  // ---------- 서식 데이터 (2026 지침 서식 기준) ----------
+  var NEEDS = {
+    adult: [
+      ['신체적 건강', [['건강증진','건강유지 증진서비스, 생활체육 등'],['재활','물리치료, 작업치료 등'],['의료용 소모품','경관삽입 소모품, 욕창관리 소모품 등'],['기타 건강지원 제품','건강기능식품 등']]],
+      ['정신적 건강', [['정신건강 증진','집단 교육, 비급여 정신치료 등'],['검사, 진단 및 상담','심리검사, 결과해석, 집단판정 등'],['기타 정신적 건강지원 제품','정신건강 앱 구독료 등']]],
+      ['주거', [['주택 개조','경사로 설치, 높낮이 개조 등'],['주거지원 서비스','주거환경 개선'],['주거지원 물품','CCTV, 보이는 초인등 등']]],
+      ['일상생활', [['일상생활 유지･돌봄 지원 서비스','공공영역 돌봄서비스, 수어통역, 의사소통 지원 등'],['장애인보조기기','장애인 보조기기, 관련 소모품 구입 등'],['일상생활 용품 지원','유동식, 신변처리 위생용품 등'],['이동지원','장애인특별 교통수단, 유류비, 대중교통 등'],['기타 일상지원 서비스','자동차 개조, 지역사회 참여 활동 등']]],
+      ['일자리', [['직업(유지) 상담 및 연계','개별/집단 상담'],['직업(유지) 교육 및 훈련','직업기술 습득 교육 또는 훈련'],['창업지원','상담/연계'],['일자리 관련 물품 지원','맞춤형 보조공학기기 등'],['기타 일자리 관련 서비스','면접용 의상 대여비 등']]],
+      ['법률 및 권익보장', [['법률 및 권익보장','동행상담, 법률상담']]],
+      ['문화 및 여가', [['문화 여가 활동 지원','여행, 취미 활동'],['평생교육','평생교육비'],['기타 문화 및 여가 지원 물품 및 서비스','마라톤용 휠체어, 여가활동 관련 소모품 구입 등']]],
+      ['바우처 유연화', [['장애인 활동지원',''],['발달장애인 주간활동','']]]
+    ],
+    child: [
+      ['신체적 건강', [['건강증진','건강유지 증진서비스, 생활체육 등'],['재활','물리치료, 작업치료 등'],['의료용 소모품','경관삽입 소모품, 욕창 관리 소모품 등'],['기타 건강지원 제품','건강기능식품 등']]],
+      ['정신적 건강', [['정신건강 증진','집단 교육, 비급여 정신건강 치료 등'],['검사, 진단 및 상담','심리검사, 결과해석, 진단판정 등'],['기타 정신적 건강지원 제품','정신건강 앱 구독료 등']]],
+      ['주거', [['주택 개조','경사로 설치, 높낮이 개조 등'],['주거지원 서비스','주거환경 개선'],['주거지원 물품','CCTV, 보이는 초인등 등']]],
+      ['일상생활', [['일상생활 유지･돌봄 지원 서비스','공공영역 돌봄서비스, 수어통역, 의사소통 지원 등'],['장애인보조기기','장애인 보조기기, 관련 소모품 구입 등'],['일상생활 용품 지원','유동식, 신변처리 위생용품 등'],['이동지원','장애인특별 교통수단, 유류비, 대중교통 등'],['기타 일상지원 서비스','자동차 개조, 지역사회 참여 활동 등']]],
+      ['일자리', [['전환교육에 관한 상담','개별/집단 상담'],['전환교육 및 훈련','직업기술 습득 교육 또는 훈련'],['전환교육 관련 물품 지원','전환교육을 위한 AI 지원']]],
+      ['보육 및 교육', [['보육 및 교육 지원 물품 및 서비스','학습 지원 도구 등']]],
+      ['법률 및 권익보장', [['법률 및 권익보장','동행상담, 법률상담']]],
+      ['문화 및 여가', [['문화 여가 활동 지원','여행, 문화관람'],['기타 문화 및 여가 지원 물품 및 서비스','여가 활동 관련 소모품 구입 등']]],
+      ['바우처 유연화', [['장애인 활동지원',''],['청소년 발달장애인 방과후활동',''],['발달재활','']]]
+    ]
+  };
+  var DAILY = {
+    adult: ['내가 하루를 보내는 방식은?','내게 가장 중요하거나, 내가 가장 자주 만나는 사람은?','내가 내 삶에서 가장 원하는 것은?','현재 살아가는 데 가장 불편한 점은?','현재의 삶에서 변화를 가져오기 위해 필요한 지원은?'],
+    child: ['○○의 하루 일과는? (학교생활 / 방과 후, 주중 / 주말, 방학 때)','○○이 좋아하고, 자주 만나는 사람은 누구인가요? 만나면 어떻게 시간을 보내나요?','○○의 장래 희망, 원하는 직업 혹은 바라는 삶','○○이 생활하면서(친구관계, 학교생활, 지역사회 생활) 어려워하는 것','○○이 원하는 삶을 살아가기 위해, 그 변화를 위해 필요한 지원']
+  };
+  var VOUCHERS = {
+    adult: ['장애인 활동지원', '발달장애인 주간활동'],
+    child: ['장애인 활동지원', '청소년 발달장애인 방과후활동', '발달재활']
+  };
+  var RATE_OPTS = ['변동없음', '10%', '15%', '20%'];
+  var MONTHS = ['1', '2', '3', '4', '5', '6'];
+  var RELS = ['부', '모', '배우자', '자녀', '형제', '자매', '조부', '조모', '활동지원사', '기관담당자', '주무관', '기타'];
+  var SAT = ['매우만족', '만족', '보통', '불만족', '매우불만족'];
+  // 2026 기본 급여표. 실제 배포에서는 구글 시트 '급여기준표' 탭 내용으로 바뀝니다.
+  var GRADES = (function () {
+    var a = '장애인 활동지원', d = '발달장애인 주간활동', y = '청소년 발달장애인 방과후활동', r = '발달재활', o = {};
+    [[a,'1구간 (480시간)',8293000],[a,'2구간 (450시간)',7774000],[a,'3구간 (420시간)',7257000],[a,'4구간 (390시간)',6739000],
+     [a,'5구간 (360시간)',6221000],[a,'6구간 (330시간)',5703000],[a,'7구간 (300시간)',5181000],[a,'8구간 (270시간)',4665000],
+     [a,'9구간 (240시간)',4148000],[a,'10구간 (210시간)',3629000],[a,'11구간 (180시간)',3112000],[a,'12구간 (150시간)',2593000],
+     [a,'13구간 (120시간)',2076000],[a,'14구간 (90시간)',1558000],[a,'15구간 (60시간)',1040000],
+     [d,'기본형 1인 (132시간)',3420120],[d,'기본형 2인 (132시간)',2279640],[d,'기본형 3인 (132시간)',1824240],
+     [d,'확장형 1인 (176시간)',4560160],[d,'확장형 2인 (176시간)',3039520],[d,'확장형 3인 (176시간)',2432320],
+     [y,'방과후 (66시간)',1139820],
+     [r,'기초생활수급자',260000],[r,'차상위계층',240000],[r,'기준중위소득 65% 이하',220000],
+     [r,'기준중위소득 65% 초과~120% 이하',200000],[r,'기준중위소득 120% 초과~180% 이하',180000]
+    ].forEach(function (x) { (o[x[0]] = o[x[0]] || []).push({ g: x[1], a: x[2] }); });
+    return o;
+  })();
+
+  // 구글 앱스 스크립트 밖(미리보기)에서 열었을 때 쓰는 가짜 서버
+  if (typeof google === 'undefined' || !google.script) {
+    window.__lastPayload = null; window.__mock = true;
+    window.google = { script: { run: (function () {
+      function R(ok, fail) {
+        return {
+          withSuccessHandler: function (f) { return R(f, fail); },
+          withFailureHandler: function (f) { return R(ok, f); },
+          getConfig: function () { setTimeout(function () { ok && ok({ grades: GRADES }); }, 200); },
+          getLoginUrl: function () { setTimeout(function () { ok && ok('#login'); }, 50); },
+          whoami: function () { setTimeout(function () { ok && ok({ name: '김담당', role: '기관담당자', agency: '○○장애인복지관', url: '#' }); }, 100); },
+          logout: function () { setTimeout(function () { ok && ok({ ok: true }); }, 50); },
+          changePassword: function (t, o, n) { setTimeout(function () { if (o !== 'test1234') fail(new Error('지금 비밀번호가 맞지 않습니다.')); else ok({ ok: true }); }, 100); },
+          getMySubmissions: function () { setTimeout(function () { ok && ok({
+            me: { name: '김담당', agency: '○○장애인복지관', role: '기관담당자' },
+            main: {
+              '이용계획서': [{ '접수번호': 'P-20261201-001', '접수일시': '2026-12-01 10:12:00', '처리상태': '검토중', '기관명': '○○장애인복지관', '수정가능': true,
+                '서식종류': '성인용', '구분': '신규', '성명': '홍길동', '생년월일': '1990-03-05', '성별': '남', '가구특성': '기초생활수급자, 독거가구', '목표1': '혼자 장보기', '할당예산_합계': '450,000' }],
+              '합의안내서': [{ '접수번호': 'A-20261202-001', '접수일시': '2026-12-02 09:00:00', '처리상태': '합의완료', '기관명': '○○장애인복지관', '수정가능': false, '성명': '홍길동', '구분': '신규' }],
+              '정산청구': []
+            },
+            children: {
+              '이용계획_바우처': [{ '접수번호': 'P-20261201-001', '구분': '장애인 활동지원', '급여량(구간)': '11구간 (180시간)', '급여 월 한도액(원)': 3112000, '차감 이용비율': '15%', '적용 개월': '6' }],
+              '이용계획_서비스': [{ '접수번호': 'P-20261201-001', '관련 목표': '목표1', '대분류': '일상생활', '중분류': '이동지원', '서비스 내용': '장보기 동행 교통비', '할당예산(원)': '450,000' }],
+              '가족사항': [{ '접수번호': 'P-20261201-001', '관계': '모', '성명': '김엄마', '성별': '여', '나이': 62 }],
+              '욕구사정': [{ '접수번호': 'P-20261201-001', '대분류': '일상생활', '중분류': '이동지원', '지원 내용': '장보기 동행', '제한점': '버스 이용 어려움', '욕구와 희망': '혼자 마트 가기' }]
+            }
+          }); }, 200); },
+          submit: function (p) { window.__lastPayload = p; setTimeout(function () {
+            if (p.token !== 'demo' && p.token !== 'pv') fail && fail(new Error('로그인이 필요합니다.'));
+            else ok && ok({ ok: true, edited: !!p.editId, id: p.editId || ({ '이용계획서': 'P', '합의안내서': 'A', '정산청구': 'S' })[p.type] + '-20261205-001' });
+          }, 300); }
+        };
+      }
+      return R();
+    })() } };
+  }
+
+  // ---------- 설치형 앱(개인예산제 앱) 안에서 열렸을 때: 바깥 창 대신 앱 안에서 화면 이동 ----------
+  var APP = false;
+  try { APP = sessionStorage.getItem('pbApp') === '1'; } catch (e) {}
+  try { google.script.url.getLocation(function (l) { if (l && l.parameter && l.parameter.app === '1') { APP = true; try { sessionStorage.setItem('pbApp', '1'); } catch (e) {} } }); } catch (e) {}
+  function openPage(url) {
+    if (APP) window.top.postMessage({ pbNav: url + (url.indexOf('?') < 0 ? '?' : '&') + 'app=1' }, '*');
+    else window.top.location.href = url;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="https://script.google.com/"]');
+    if (!a || !APP) return;
+    e.preventDefault(); openPage(a.getAttribute('href'));
+  }, true);
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var el = function (tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  var uid = 0;
+  var num = function (v) { return Number(String(v || '').replace(/[^0-9.\-]/g, '')) || 0; };
+  var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
+  var pct = function (v) { var m = String(v || '').match(/(\d+)/); return m ? Number(m[1]) : 0; };
+
+  // ---------- 선택지(라디오/체크박스) ----------
+  $$('.opts[data-opts]').forEach(function (box) {
+    var name = 'o' + (++uid);
+    box.setAttribute('role', box.dataset.type === 'radio' ? 'radiogroup' : 'group');
+    var cap = box.previousElementSibling; if (cap) box.setAttribute('aria-label', cap.textContent);
+    box.dataset.opts.split('|').forEach(function (v) {
+      var lab = el('label');
+      var inp = el('input', { type: box.dataset.type, name: name, value: v });
+      if (box.dataset.default === v) inp.checked = true;
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(v));
+      box.appendChild(lab);
+    });
+  });
+
+  function target() { var c = $('#target input:checked'); return c && c.value.indexOf('아동') === 0 ? 'child' : 'adult'; }
+  function fillSelect(sel, list, keep) {
+    var cur = keep ? sel.value : '';
+    sel.innerHTML = '';
+    sel.appendChild(el('option', { value: '' }, ''));
+    list.forEach(function (v) {
+      var o = typeof v === 'object' ? el('option', { value: v.v }, v.t) : el('option', { value: v }, v);
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+    if (keep && cur && sel.value !== cur) { sel.appendChild(el('option', { value: cur }, cur)); sel.value = cur; }
+  }
+  function allCats() {
+    var m = {};
+    ['adult', 'child'].forEach(function (t) { NEEDS[t].forEach(function (c) { m[c[0]] = m[c[0]] || []; c[1].forEach(function (s) { if (m[c[0]].indexOf(s[0]) < 0) m[c[0]].push(s[0]); }); }); });
+    return m;
+  }
+  function catsFor(rep) {
+    if (rep.closest('#plan') && rep.dataset.rep === 'plan') { var m = {}; NEEDS[target()].forEach(function (c) { m[c[0]] = c[1].map(function (s) { return s[0]; }); }); return m; }
+    return allCats();
+  }
+  function gradeOpts(svc) {
+    return (GRADES[svc] || []).map(function (x) { return { v: x.g, t: x.a ? x.g + ' · ' + fmt(x.a) + '원' : x.g }; });
+  }
+  function gradeAmt(svc, g) {
+    var hit = (GRADES[svc] || []).filter(function (x) { return x.g === g; })[0];
+    return hit && hit.a ? Number(hit.a) : 0;
+  }
+
+  // ---------- 반복 표 설정 ----------
+  var REPS = {
+    family: { sheet: '가족사항', cols: [
+      { k: '관계', t: 'sel', o: RELS }, { k: '관계(기타)' }, { k: '성명' }, { k: '성별', t: 'sel', o: ['남', '여'] }, { k: '나이', t: 'num' },
+      { k: '동거여부', t: 'sel', o: ['동거', '비동거'] }, { k: '건강상태(장애/질병)' }, { k: '직장/학교생활' }, { k: '연락처' }] },
+    cur: { sheet: '현재이용서비스', cols: [
+      { k: '서비스', t: 'svc', etc: true }, { k: '구간/유형', t: 'grade' }, { k: '월 급여액(원)', t: 'amt' },
+      { k: '차감 이용비율', t: 'rate' }, { k: '개인예산 월 이용금액(원)', t: 'calcM' },
+      { k: '세부내용(그룹유형·서비스종류 등)' }, { k: '이용내용(월 횟수·시간)' }, { k: '제공기관' }, { k: '만족도', t: 'sel', o: SAT }] },
+    vplan: { sheet: '이용계획_바우처', cols: [
+      { k: '구분', t: 'svc' }, { k: '급여량(구간)', t: 'grade' }, { k: '급여 월 한도액(원)', t: 'amt' },
+      { k: '차감 이용비율', t: 'rate' }, { k: '적용 개월', t: 'mon' }, { k: '개인예산 월액(원)', t: 'calcM' }, { k: '소계(원)', t: 'calcT' }] },
+    plan: { sheet: '이용계획_서비스', cols: [
+      { k: '관련 목표', t: 'sel', o: ['목표1', '목표2', '목표3'] }, { k: '대분류', t: 'cat' }, { k: '중분류', t: 'sub' }, { k: '서비스 내용' },
+      { k: '횟수(회/일·주·월)' }, { k: '시간(회당)' }, { k: '지원인력/기관' }, { k: '시작일', t: 'date' }, { k: '종료일', t: 'date' },
+      { k: '가격유형' }, { k: '할당예산(원)', t: 'num', budget: true }] },
+    agree: { sheet: '합의안내서_서비스', cols: [
+      { k: '대분류', t: 'cat' }, { k: '중분류', t: 'sub' }, { k: '서비스 내용' }, { k: '횟수(회/일·주·월)' }, { k: '시간(회당)' },
+      { k: '지원인력/기관' }, { k: '가격유형' }, { k: '할당예산(원)', t: 'num', budget: true }] },
+    cards: { sheet: '등록카드', cols: [
+      { k: '카드 구분', t: 'sel', o: ['바우처카드', '본인 신용카드', '본인 체크카드', '보호자 카드', '기타'] }, { k: '카드사' },
+      { k: '카드번호 뒤 4자리' }, { k: '명의자' }, { k: '명의자와의 관계', t: 'sel', o: ['본인'].concat(RELS) }, { k: '비고' }] },
+    settle: { sheet: '정산_사용내역', cols: [
+      { k: '사용일', t: 'date' }, { k: '대분류', t: 'cat' }, { k: '중분류', t: 'sub' }, { k: '사용처(가맹점)' }, { k: '품목·서비스 내용' },
+      { k: '금액(원)', t: 'num', pay: true },
+      { k: '결제수단', t: 'sel', o: ['바우처카드', '본인 카드', '현금', '계좌이체', '기타'] },
+      { k: '카드 뒤 4자리' }, { k: '승인번호' },
+      { k: '증빙유형', t: 'sel', o: ['바우처카드 승인내역', '카드 매출전표', '현금영수증', '전자세금계산서', '거래명세서', '확인서', '기타'] },
+      { k: '비고' }] }
+  };
+
+  function initRep(rep) {
+    var cfg = REPS[rep.dataset.rep];
+    rep.dataset.sheet = cfg.sheet;
+    var wrap = el('div', { class: 'tbl-wrap' });
+    var t = el('table'), th = el('thead'), tr = el('tr'), tb = el('tbody');
+    cfg.cols.forEach(function (c) { tr.appendChild(el('th', null, c.k)); });
+    tr.appendChild(el('th', null, ''));
+    th.appendChild(tr); t.appendChild(th); t.appendChild(tb); wrap.appendChild(t);
+    var add = el('button', { type: 'button', class: 'btn' }, '+ 줄 추가');
+    rep.appendChild(wrap); rep.appendChild(add);
+    add.addEventListener('click', function () { addRow(rep); });
+    addRow(rep);
+  }
+  function addRow(rep, values) {
+    var cfg = REPS[rep.dataset.rep], tb = $('tbody', rep), tr = el('tr');
+    cfg.cols.forEach(function (c) {
+      var td = el('td'), inp;
+      if (c.t === 'sel') { inp = el('select'); fillSelect(inp, c.o); }
+      else if (['svc', 'grade', 'rate', 'mon', 'cat', 'sub'].indexOf(c.t) >= 0) inp = el('select');
+      else if (c.t === 'num' || c.t === 'amt') inp = el('input', { type: 'number', min: '0' });
+      else if (c.t === 'calcM' || c.t === 'calcT') inp = el('input', { type: 'text', readonly: '' });
+      else if (c.t === 'date') inp = el('input', { type: 'date' });
+      else inp = el('input', { type: 'text' });
+      if (c.t === 'rate') fillSelect(inp, RATE_OPTS);
+      if (c.t === 'mon') { fillSelect(inp, MONTHS); inp.value = '6'; }
+      if (c.k === '관계') inp.setAttribute('list', 'rels');
+      inp.dataset.c = c.k; inp.dataset.t = c.t; if (c.budget) inp.dataset.budget = '1'; if (c.pay) inp.dataset.pay = '1';
+      inp.setAttribute('aria-label', c.k);
+      td.appendChild(inp); tr.appendChild(td);
+    });
+    var del = el('button', { type: 'button', class: 'btn del', 'aria-label': '이 줄 삭제' }, '삭제');
+    del.addEventListener('click', function () { tr.remove(); if (!$('tbody tr', rep)) addRow(rep); recalc(); });
+    var td = el('td'); td.appendChild(del); tr.appendChild(td);
+    tb.appendChild(tr);
+    refreshRow(tr, rep);
+    if (values) {
+      cfg.cols.forEach(function (c) {
+        if (!values.hasOwnProperty(c.k)) return;
+        var i = $('[data-c="' + c.k + '"]', tr); if (!i) return;
+        if (c.t === 'calcM' || c.t === 'calcT') return;
+        setVal(i, values[c.k]);
+        if (c.t === 'svc' || c.t === 'cat') refreshRow(tr, rep);
+      });
+    }
+    bindRow(tr, rep);
+    recalc();
+    return tr;
+  }
+  // 저장된 값을 입력칸에 되돌려 넣기 (수정 화면용)
+  function setVal(i, v) {
+    v = v == null ? '' : String(v);
+    if (i.type === 'number') v = v.replace(/[^0-9.\-]/g, '');
+    else if (i.type === 'date') v = v.slice(0, 10);
+    else if (i.type === 'month') v = v.slice(0, 7);
+    if (i.tagName === 'SELECT' && v && !$$('option', i).some(function (o) { return o.value === v; })) i.appendChild(el('option', { value: v }, v));
+    i.value = v;
+  }
+  function refreshRow(tr, rep) {
+    var cfg = REPS[rep.dataset.rep];
+    var svc = $('[data-t=svc]', tr), grade = $('[data-t=grade]', tr);
+    if (svc) {
+      var list = VOUCHERS[target()].slice();
+      if (cfg.cols[0].etc) list.push('기타');
+      fillSelect(svc, list, true);
+      if (grade) fillSelect(grade, gradeOpts(svc.value), true);
+    }
+    var cat = $('[data-t=cat]', tr), sub = $('[data-t=sub]', tr);
+    if (cat) {
+      var m = catsFor(rep);
+      fillSelect(cat, Object.keys(m), true);
+      fillSelect(sub, m[cat.value] || [], true);
+    }
+  }
+  function bindRow(tr, rep) {
+    var svc = $('[data-t=svc]', tr), grade = $('[data-t=grade]', tr), amt = $('[data-t=amt]', tr), cat = $('[data-t=cat]', tr), sub = $('[data-t=sub]', tr);
+    if (svc) svc.addEventListener('change', function () { fillSelect(grade, gradeOpts(svc.value), false); amt.value = ''; recalc(); });
+    if (grade) grade.addEventListener('change', function () { var a = gradeAmt(svc.value, grade.value); if (a) amt.value = a; recalc(); });
+    if (cat) cat.addEventListener('change', function () { fillSelect(sub, catsFor(rep)[cat.value] || [], false); });
+  }
+
+  // ---------- 계산 ----------
+  function rowCalc(tr) {
+    var amt = num(($('[data-t=amt]', tr) || {}).value), r = pct(($('[data-t=rate]', tr) || {}).value);
+    var mon = num(($('[data-t=mon]', tr) || {}).value);
+    var m = Math.floor(amt * r / 100);
+    var cm = $('[data-t=calcM]', tr), ct = $('[data-t=calcT]', tr);
+    if (cm) cm.value = amt && r ? fmt(m) : '';
+    if (ct) ct.value = amt && r && mon ? fmt(m * mon) : '';
+    return { amt: amt, r: r, mon: mon, m: m, t: m * mon };
+  }
+  function recalc() {
+    // 2. 현재 이용서비스
+    var curRep = $('[data-rep=cur]'), tAmt = 0, tPB = 0;
+    $$('tbody tr', curRep).forEach(function (tr) { var c = rowCalc(tr); tAmt += c.amt; tPB += c.m; });
+    $('#curTotal').value = tAmt ? fmt(tAmt) : '';
+    $('#curPB').value = tPB ? fmt(tPB) : '';
+    // 5. 바우처별 개인예산
+    var vRep = $('[data-rep=vplan]'), total = 0, parts = [], monthSet = {}, monthBySvc = {}, monthly = 0;
+    $$('tbody tr', vRep).forEach(function (tr) {
+      var c = rowCalc(tr), svc = ($('[data-t=svc]', tr) || {}).value, g = ($('[data-t=grade]', tr) || {}).value;
+      if (!c.amt || !c.r || !c.mon) return;
+      total += c.t; monthly += c.m; monthSet[c.mon] = 1;
+      monthBySvc[svc] = (monthBySvc[svc] || 0) + c.mon;
+      parts.push('(' + (svc ? svc + ' ' : '') + (g || '') + ' ' + c.r + '%, ' + fmt(c.m) + ' × ' + c.mon + '개월)');
+    });
+    $('#pbTotal').value = total ? fmt(total) : '';
+    $('#pbMonth').value = total ? (Object.keys(monthSet).length === 1 ? fmt(monthly) : '구간 변동 · 산출내역 참고') : '';
+    $('#pbCalc').value = parts.length ? parts.join(' + ') + ' = ' + fmt(total) + '원' : '';
+    var w = $('#vplanWarn'); w.textContent = '';
+    Object.keys(monthBySvc).forEach(function (s) {
+      if (monthBySvc[s] > 6) w.appendChild(el('div', { class: 'warn' }, (s || '바우처') + ' 적용 개월 합계가 ' + monthBySvc[s] + '개월입니다. 시범사업 기간(6개월)을 넘지 않게 해 주세요.'));
+    });
+    showSum($('#planSum'), sumBudget($('[data-rep=plan]')), total);
+    showSum($('#agreeSum'), sumBudget($('[data-rep=agree]')), num($('#agreeLimit').value));
+    // 정산 청구 합계
+    var st = 0, sc = 0;
+    $$('[data-rep=settle] tbody tr').forEach(function (tr) {
+      var a = num(($('[data-pay]', tr) || {}).value), m = ($('[data-c="결제수단"]', tr) || {}).value;
+      st += a; if (m === '바우처카드') sc += a;
+    });
+    $('#stTotal').value = st ? fmt(st) : '';
+    $('#stCard').value = st ? fmt(sc) : '';
+    $('#stDirect').value = st ? fmt(st - sc) : '';
+  }
+  function sumBudget(rep) { return $$('[data-budget]', rep).reduce(function (a, x) { return a + num(x.value); }, 0); }
+  function showSum(box, used, limit) {
+    box.textContent = '';
+    box.appendChild(document.createTextNode('할당예산 합계: '));
+    box.appendChild(el('strong', null, fmt(used) + '원'));
+    if (limit) {
+      box.appendChild(document.createTextNode(' / 총 한도액 ' + fmt(limit) + '원'));
+      if (used > limit) box.appendChild(el('span', { class: 'warn' }, ' · 한도액을 ' + fmt(used - limit) + '원 넘었습니다'));
+      else box.appendChild(document.createTextNode(' · 남은 금액 ' + fmt(limit - used) + '원'));
+    }
+  }
+  document.addEventListener('input', recalc);
+  document.addEventListener('change', recalc);
+
+  $$('.fileslots').forEach(function (box) {
+    box.dataset.kinds.split('|').forEach(function (k) {
+      var lab = el('label'); lab.appendChild(document.createTextNode(k));
+      var inp = el('input', { type: 'file', multiple: '', accept: '.pdf,.hwp,.hwpx,.jpg,.jpeg,.png,.xlsx,.xls,.docx,.xml' });
+      inp.dataset.kind = k; lab.appendChild(inp); box.appendChild(lab);
+    });
+  });
+  $$('.rep').forEach(initRep);
+
+  $('#loadCur').addEventListener('click', function () {
+    var rows = $$('[data-rep=cur] tbody tr').map(function (tr) {
+      return { svc: $('[data-t=svc]', tr).value, g: $('[data-t=grade]', tr).value, a: $('[data-t=amt]', tr).value, r: $('[data-t=rate]', tr).value };
+    }).filter(function (x) { return x.svc && x.svc !== '기타' && x.a; });
+    if (!rows.length) { alert('2번 현재 이용서비스 표에 바우처 서비스와 월 급여액을 먼저 입력해 주세요.'); return; }
+    var rep = $('[data-rep=vplan]');
+    $$('tbody tr', rep).forEach(function (tr) { tr.remove(); });
+    rows.forEach(function (x) { addRow(rep, { '구분': x.svc, '급여량(구간)': x.g, '급여 월 한도액(원)': x.a, '차감 이용비율': x.r, '적용 개월': '6' }); });
+    recalc();
+  });
+
+  // ---------- 성인/아동 전환 ----------
+  function renderTarget() {
+    var t = target();
+    $$('#plan .only-adult').forEach(function (e) { e.classList.toggle('hide', t !== 'adult'); });
+    var daily = $('#daily'), old = {};
+    $$('textarea', daily).forEach(function (x) { old[x.dataset.idx] = x.value; });
+    daily.innerHTML = '';
+    DAILY[t].forEach(function (q, i) {
+      var lab = el('label', { class: 'f wide' });
+      lab.appendChild(el('span', null, (i + 1) + '. ' + q));
+      var ta = el('textarea'); ta.dataset.k = '일상생활_Q' + (i + 1); ta.dataset.idx = i; ta.value = old[i] || '';
+      lab.appendChild(ta); daily.appendChild(lab);
+    });
+    var tb = $('#needs tbody'), keep = {};
+    $$('tr', tb).forEach(function (r) { keep[r.dataset.key] = $$('textarea', r).map(function (x) { return x.value; }); });
+    tb.innerHTML = '';
+    NEEDS[t].forEach(function (c) {
+      c[1].forEach(function (s, i) {
+        var r = el('tr'); r.dataset.key = c[0] + '|' + s[0];
+        if (i === 0) r.appendChild(el('th', { rowspan: c[1].length }, c[0]));
+        r.appendChild(el('td', null, s[0]));
+        var tdEx = el('td');
+        if (s[1]) tdEx.appendChild(el('div', { class: 'ex' }, '예시: ' + s[1]));
+        var k = keep[r.dataset.key] || [];
+        [['sup', '지원 내용', tdEx], ['lim', '제한점'], ['hope', '욕구와 희망']].forEach(function (d, j) {
+          var ta = el('textarea', { class: d[0], 'aria-label': s[0] + ' ' + d[1] });
+          ta.value = k[j] || '';
+          var cell = d[2] || el('td'); cell.appendChild(ta); r.appendChild(cell);
+        });
+        tb.appendChild(r);
+      });
+    });
+    $$('.rep').forEach(function (rep) { $$('tbody tr', rep).forEach(function (tr) { refreshRow(tr, rep); }); });
+    recalc();
+  }
+  $('#target').addEventListener('change', renderTarget);
+  renderTarget();
+
+  function renderAgreeKind() {
+    var ch = ($('#agreeKind input:checked') || {}).value === '변경';
+    $$('#agree .only-change').forEach(function (e) { e.classList.toggle('hide', !ch); });
+    var labels = ch ? ['변경 계획수립일', '변경 서비스 시작일', '변경 서비스 종결일'] : ['계획수립일', '서비스 시작일', '서비스 종결일'];
+    $$('#agree .kind-label').forEach(function (s, i) { s.textContent = labels[i]; });
+  }
+  $('#agreeKind').addEventListener('change', renderAgreeKind);
+  renderAgreeKind();
+
+  // ---------- 로그인 정보 ----------
+  var TOKEN = '';
+  try { TOKEN = sessionStorage.getItem('pbToken') || ''; } catch (e) {}
+  if (!TOKEN && window.__mock) TOKEN = 'pv';
+  var ME = null, LOGIN_URL = '';
+  function goLogin(msg) {
+    $('#app').classList.add('hide'); $('#needLogin').classList.remove('hide');
+    if (msg) $('#needLoginMsg').textContent = msg;
+    google.script.run.withSuccessHandler(function (u) { LOGIN_URL = u; $('#loginLink').setAttribute('href', u); }).getLoginUrl();
+  }
+  function authFail(e) {
+    var m = (e && e.message) || '';
+    if (/로그인|사용이 중지|권한이 없/.test(m)) { goLogin(m); return true; }
+    return false;
+  }
+  google.script.run.withSuccessHandler(function (u) {
+    ME = u;
+    if (u.role === '참여자') { goLogin('참여자 계정은 이 화면을 쓸 수 없습니다. 로그인 화면에서 다시 들어가 주세요.'); return; }
+    var ml = $('#meLine'); ml.textContent = '';
+    [u.name, u.role, u.agency].filter(Boolean).forEach(function (t, i) { // 이름·기관명이 중간에 끊기지 않게
+      if (i) ml.appendChild(document.createTextNode(' · '));
+      var sp = document.createElement('span'); sp.style.whiteSpace = 'nowrap'; sp.textContent = t; ml.appendChild(sp);
+    });
+    $('#who').textContent = u.agency || '제출 기관';
+    if (u.role === '관리자') { $('#agencyWrap').classList.remove('hide'); $('#pwBtn').classList.toggle('hide', !!u.owner); $('#logoutBtn').classList.toggle('hide', !!u.owner); }
+    try { if (sessionStorage.getItem('pbMustChange') === '1') { $('#pwBox').classList.remove('hide'); $('#pwMsg').textContent = '임시 비밀번호입니다. 먼저 새 비밀번호로 바꿔 주세요.'; } } catch (e) {}
+  }).withFailureHandler(function (e) { if (!authFail(e)) goLogin(); }).whoami(TOKEN);
+
+  $('#logoutBtn').addEventListener('click', function () {
+    google.script.run.withSuccessHandler(function () {
+      try { sessionStorage.removeItem('pbToken'); sessionStorage.removeItem('pbRole'); } catch (e) {}
+      goLogin('로그아웃했습니다.');
+    }).logout(TOKEN);
+  });
+  $('#pwBtn').addEventListener('click', function () { $('#pwBox').classList.toggle('hide'); });
+  $('#pwSave').addEventListener('click', function () {
+    var m = $('#pwMsg'), n = $('#pwNew').value;
+    m.className = 'msg err';
+    if (n !== $('#pwNew2').value) { m.textContent = '새 비밀번호 두 칸이 서로 다릅니다.'; return; }
+    m.className = 'msg'; m.textContent = '바꾸는 중…';
+    google.script.run.withSuccessHandler(function () {
+      m.textContent = '비밀번호를 바꿨습니다.'; $('#pwOld').value = $('#pwNew').value = $('#pwNew2').value = '';
+      try { sessionStorage.removeItem('pbMustChange'); } catch (e) {}
+      setTimeout(function () { $('#pwBox').classList.add('hide'); m.textContent = ''; }, 1500);
+    }).withFailureHandler(function (e) { if (!authFail(e)) { m.className = 'msg err'; m.textContent = e.message; } })
+      .changePassword(TOKEN, $('#pwOld').value, n);
+  });
+
+  // ---------- 탭 ----------
+  var EDIT = null; // { id, form }
+  function showTab(tab) {
+    $$('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', String(x.dataset.tab === tab)); });
+    ['plan', 'agree', 'settle', 'mine'].forEach(function (id) { $('#' + id).classList.toggle('hide', tab !== id); });
+    $('#done').classList.add('hide');
+    if (tab === 'mine') loadMine();
+  }
+  $$('.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (EDIT && b.dataset.tab !== EDIT.form.id) {
+        if (!confirm('수정 중인 내용을 저장하지 않고 나갈까요?')) return;
+        cancelEdit();
+      }
+      showTab(b.dataset.tab);
+    });
+  });
+
+  // ---------- 우리 기관 제출 목록 ----------
+  var MINE = null, FORM_OF = { '이용계획서': 'plan', '합의안내서': 'agree', '정산청구': 'settle' };
+  function loadMine() {
+    var tb = $('#mineBody');
+    tb.innerHTML = '<tr><td colspan="7">불러오는 중…</td></tr>';
+    google.script.run.withSuccessHandler(function (d) { MINE = d; drawMine(); })
+      .withFailureHandler(function (e) { if (!authFail(e)) tb.innerHTML = '<tr><td colspan="7" class="warn">' + ((e && e.message) || '불러오지 못했습니다.').replace(/</g, '&lt;') + '</td></tr>'; })
+      .getMySubmissions(TOKEN);
+  }
+  function drawMine() {
+    var tb = $('#mineBody'), q = $('#mineQ').value.trim();
+    tb.innerHTML = '';
+    var rows = [];
+    Object.keys(MINE.main).forEach(function (type) { MINE.main[type].forEach(function (r) { rows.push({ type: type, r: r }); }); });
+    rows.sort(function (a, b) { return String(b.r['접수일시']).localeCompare(String(a.r['접수일시'])); });
+    if (q) rows = rows.filter(function (x) { return (String(x.r['성명']) + ' ' + x.r['접수번호']).indexOf(q) >= 0; });
+    if (!rows.length) { tb.appendChild(el('tr')).appendChild(el('td', { colspan: '7' }, q ? '찾는 자료가 없습니다.' : '아직 제출한 자료가 없습니다.')); return; }
+    rows.forEach(function (x) {
+      var r = x.r, tr = el('tr');
+      tr.appendChild(el('td', null, r['접수번호']));
+      tr.appendChild(el('td', null, x.type + (r['구분'] ? ' (' + r['구분'] + ')' : '')));
+      tr.appendChild(el('td', null, r['성명'] || ''));
+      tr.appendChild(el('td', null, String(r['접수일시'] || '').slice(0, 16)));
+      var st = el('td'); st.appendChild(el('span', { class: 'badge' + (r['수정가능'] ? '' : ' lock') }, r['처리상태'] || '접수')); tr.appendChild(st);
+      tr.appendChild(el('td', null, String(r['수정일시'] || '').slice(0, 16)));
+      var td = el('td');
+      if (r['수정가능']) {
+        var b = el('button', { type: 'button', class: 'btn', style: 'margin:0' }, '수정');
+        b.addEventListener('click', function () { startEdit(x.type, r); });
+        td.appendChild(b);
+      } else td.appendChild(el('span', { class: 'hint' }, '🔒 잠김'));
+      tr.appendChild(td); tb.appendChild(tr);
+    });
+  }
+  $('#mineQ').addEventListener('input', function () { if (MINE) drawMine(); });
+
+  // ---------- 수정 모드 ----------
+  function resetForm(form) {
+    form.reset();
+    $$('.opts[data-default]', form).forEach(function (box) { var d = $('input[value="' + box.dataset.default + '"]', box); if (d) d.checked = true; });
+    $$('.rep', form).forEach(function (rep) { $$('tbody tr', rep).forEach(function (tr) { tr.remove(); }); addRow(rep); });
+    if (form.id === 'plan') { renderTarget(); $$('#needs textarea').forEach(function (t) { t.value = ''; }); }
+    else if (form.id === 'agree') renderAgreeKind();
+    recalc();
+  }
+  function fillForm(form, rec, kids) {
+    resetForm(form);
+    // 1) 선택지 먼저 (성인/아동 전환이 다른 칸 모양을 바꾸므로)
+    $$('.opts[data-k]', form).forEach(function (box) {
+      var vals = String(rec[box.dataset.k] == null ? '' : rec[box.dataset.k]).split(/\s*,\s*/);
+      $$('input', box).forEach(function (i) { i.checked = vals.indexOf(i.value) >= 0; });
+    });
+    if (form.id === 'plan') renderTarget(); else if (form.id === 'agree') renderAgreeKind();
+    // 2) 일반 칸
+    $$('[data-k]', form).forEach(function (x) {
+      if (x.classList.contains('opts') || x.readOnly || !rec.hasOwnProperty(x.dataset.k)) return;
+      setVal(x, rec[x.dataset.k]);
+    });
+    // 3) 반복 표
+    $$('.rep', form).forEach(function (rep) {
+      var rows = (kids[rep.dataset.sheet] || []);
+      $$('tbody tr', rep).forEach(function (tr) { tr.remove(); });
+      if (rows.length) rows.forEach(function (r) { addRow(rep, r); }); else addRow(rep);
+    });
+    // 4) 욕구사정 표
+    if (form.id === 'plan') (kids['욕구사정'] || []).forEach(function (n) {
+      var tr = $$('#needs tbody tr').filter(function (t) { return t.dataset.key === n['대분류'] + '|' + n['중분류']; })[0];
+      if (!tr) return;
+      $('.sup', tr).value = n['지원 내용'] || ''; $('.lim', tr).value = n['제한점'] || ''; $('.hope', tr).value = n['욕구와 희망'] || '';
+    });
+    recalc();
+  }
+  function startEdit(type, rec) {
+    var form = $('#' + FORM_OF[type]), id = rec['접수번호'], kids = {};
+    Object.keys(MINE.children || {}).forEach(function (s) { kids[s] = MINE.children[s].filter(function (c) { return String(c['접수번호']) === String(id); }); });
+    if (ME && ME.role === '관리자') $('#agency').value = rec['기관명'] || '';
+    if (rec['제출자연락처']) $('#submitterPhone').value = rec['제출자연락처'];
+    fillForm(form, rec, kids);
+    EDIT = { id: id, form: form };
+    $('#editTxt').textContent = id + ' · ' + (rec['성명'] || '') + ' ' + type;
+    $('#editBar').classList.remove('hide');
+    $('button[type=submit]', form).dataset.label = $('button[type=submit]', form).dataset.label || $('button[type=submit]', form).textContent;
+    $('button[type=submit]', form).textContent = '수정 저장';
+    showTab(form.id);
+    window.scrollTo(0, 0);
+  }
+  function cancelEdit() {
+    if (!EDIT) return;
+    var form = EDIT.form, b = $('button[type=submit]', form);
+    EDIT = null;
+    $('#editBar').classList.add('hide');
+    if (b.dataset.label) b.textContent = b.dataset.label;
+    resetForm(form);
+  }
+  $('#editCancel').addEventListener('click', function () { var f = EDIT && EDIT.form.id; cancelEdit(); showTab(f ? 'mine' : 'plan'); });
+
+  // ---------- 급여기준표 불러오기 ----------
+  google.script.run.withSuccessHandler(function (cfg) {
+    if (cfg && cfg.grades && Object.keys(cfg.grades).length) GRADES = cfg.grades;
+    $$('.rep').forEach(function (rep) { $$('tbody tr', rep).forEach(function (tr) { refreshRow(tr, rep); }); });
+  }).withFailureHandler(function () {}).getConfig();
+
+  // ---------- 값 모으기 ----------
+  function hidden(x, form) { var h = x.closest('.hide'); return !!h && h !== form; }
+  function collect(form) {
+    var main = {};
+    $$('[data-k]', form).forEach(function (x) {
+      if (hidden(x, form)) return;
+      var v = x.classList.contains('opts') ? $$('input:checked', x).map(function (i) { return i.value; }).join(', ') : String(x.value || '').trim();
+      if (v !== '') main[x.dataset.k] = v;
+    });
+    var children = {};
+    $$('.rep', form).forEach(function (rep) {
+      var rows = $$('tbody tr', rep).map(function (tr) {
+        var o = {}, any = false;
+        $$('[data-c]', tr).forEach(function (i) {
+          var v = String(i.value || '').trim();
+          if (i.dataset.t === 'mon' && !any) { o[i.dataset.c] = v; return; }
+          o[i.dataset.c] = v; if (v) any = true;
+        });
+        return any ? o : null;
+      }).filter(Boolean);
+      if (rows.length) children[rep.dataset.sheet] = rows;
+    });
+    if (form.id === 'plan') {
+      var needs = $$('#needs tbody tr').map(function (r) {
+        var sup = $('.sup', r).value.trim(), lim = $('.lim', r).value.trim(), hope = $('.hope', r).value.trim();
+        if (!sup && !lim && !hope) return null;
+        var p = r.dataset.key.split('|');
+        return { '대분류': p[0], '중분류': p[1], '지원 내용': sup, '제한점': lim, '욕구와 희망': hope };
+      }).filter(Boolean);
+      if (needs.length) children['욕구사정'] = needs;
+      main['할당예산_합계'] = fmt(sumBudget($('[data-rep=plan]')));
+    } else if (form.id === 'agree') {
+      main['할당예산_합계'] = fmt(sumBudget($('[data-rep=agree]')));
+    }
+    return { main: main, children: children };
+  }
+  function readFiles(form) {
+    var list = [];
+    $$('input[type=file][data-kind]', form).forEach(function (inp) {
+      Array.prototype.slice.call(inp.files || []).forEach(function (f) { f.__kind = inp.dataset.kind; list.push(f); });
+    });
+    if (list.length > 20) return Promise.reject(new Error('첨부파일은 한 번에 최대 20개까지 올릴 수 있습니다.'));
+    var big = list.filter(function (f) { return f.size > 10 * 1024 * 1024; })[0];
+    if (big) return Promise.reject(new Error('10MB가 넘는 파일이 있습니다: ' + big.name));
+    if (list.reduce(function (a, f) { return a + f.size; }, 0) > 25 * 1024 * 1024) return Promise.reject(new Error('첨부파일 합계가 25MB를 넘습니다. 나눠서 제출해 주세요.'));
+    return Promise.all(list.map(function (f) {
+      return new Promise(function (res, rej) {
+        var r = new FileReader();
+        r.onload = function () { res({ name: f.name, mimeType: f.type, kind: f.__kind, data: String(r.result).split(',')[1] || '' }); };
+        r.onerror = function () { rej(new Error('파일을 읽지 못했습니다: ' + f.name)); };
+        r.readAsDataURL(f);
+      });
+    }));
+  }
+
+  // ---------- 제출 ----------
+  $$('form').forEach(function (form) {
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var msg = $('.msg', form), btn = $('button[type=submit]', form);
+      function err(t) { msg.className = 'msg err'; msg.textContent = t; }
+      var agency = $('#agency').value.trim();
+      if (ME && ME.role === '관리자' && !ME.agency && !agency) { err('위쪽에서 어느 기관 자료인지 기관명을 입력해 주세요.'); $('#agency').focus(); return; }
+      var editing = EDIT && EDIT.form === form ? EDIT.id : '';
+      var data = collect(form);
+      if (!data.main['성명']) { err('대상자 성명을 입력해 주세요.'); $('[data-k=성명]', form).focus(); return; }
+      if (form.id === 'settle' && !data.main['정산월']) { err('정산 대상월을 입력해 주세요.'); $('[data-k=정산월]', form).focus(); return; }
+      if (form.id === 'settle' && !(data.children['정산_사용내역'] || []).length) { err('사용 내역을 한 줄 이상 입력해 주세요.'); return; }
+      var q = editing ? editing + ' (' + data.main['성명'] + ') 수정 내용을 저장할까요? 이전 내용은 수정이력에 남습니다.'
+        : data.main['성명'] + '님의 ' + form.dataset.type + '를 제출할까요? 처리 완료 전까지는 제출 목록에서 고칠 수 있습니다.';
+      if (!confirm(q)) return;
+      btn.disabled = true; msg.className = 'msg'; msg.textContent = editing ? '저장 중…' : '제출 중…';
+      readFiles(form).then(function (files) {
+        google.script.run.withSuccessHandler(function (r) {
+          btn.disabled = false; msg.textContent = '';
+          if (editing) cancelEdit(); else resetForm(form);
+          $('#doneTxt').textContent = r.edited ? '수정 내용을 저장했습니다.' : '제출이 완료되었습니다.';
+          $('#doneId').textContent = '접수번호 ' + r.id;
+          form.classList.add('hide'); $('#done').classList.remove('hide');
+          MINE = null;
+          window.scrollTo(0, 0);
+        }).withFailureHandler(function (e) {
+          btn.disabled = false;
+          if (!authFail(e)) err((e && e.message) || '제출하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        }).submit({
+          token: TOKEN, type: form.dataset.type, editId: editing, agency: agency,
+          submitterPhone: $('#submitterPhone').value.trim(),
+          main: data.main, children: data.children, files: files
+        });
+      }).catch(function (e) { btn.disabled = false; err(e.message); });
+    });
+  });
+  $('#again').addEventListener('click', function () {
+    var t = $('.tabs button[aria-selected=true]').dataset.tab;
+    showTab(t === 'mine' ? 'plan' : t);
+  });
+  $('#toMine').addEventListener('click', function () { showTab('mine'); });
+})();
+</script>
+</body>
+</html>

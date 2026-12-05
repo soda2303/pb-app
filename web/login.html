@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="theme-color" content="#1a73c9">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script src="api.js?v=1"></script>
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인예산제 로그인</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css">
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#d1d5db; --accent:#1d5fbf; --err:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink);
+         background:linear-gradient(160deg,#0f2b57 0%,#1d5fbf 55%,#eef3fb 55%); display:flex; align-items:center; justify-content:center; padding:24px; }
+  .box { width:100%; max-width:420px; background:#fff; border-radius:18px; padding:32px 28px; box-shadow:0 20px 50px rgba(15,43,87,.25); }
+  h1 { margin:0; font-size:22px; letter-spacing:-0.4px; }
+  .sub { color:var(--muted); margin:4px 0 24px; font-size:14px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:700; margin-bottom:14px; }
+  input { font:inherit; font-weight:400; font-size:16px; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  input:focus { outline:2px solid var(--accent); border-color:var(--accent); }
+  button, .go { font:inherit; width:100%; border:0; border-radius:10px; padding:13px; font-size:16px; font-weight:700; background:var(--accent); color:#fff; cursor:pointer; text-align:center; text-decoration:none; display:block; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .msg { min-height:22px; margin:10px 0 0; font-size:14px; font-weight:700; color:var(--err); }
+  .roles { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:22px 0 0; font-size:12px; color:var(--muted); text-align:center; }
+  .roles div { background:#f3f6fb; border-radius:8px; padding:8px 4px; }
+  .roles b { display:block; color:var(--ink); font-size:13px; }
+  .tip { font-size:12px; color:var(--muted); margin-top:18px; line-height:1.6; }
+  .hide { display:none; }
+
+  /* ===== 새 디자인 (하늘색·둥근 카드·알약 버튼) ===== */
+  :root { --ink:#222; --muted:#666; --line:#e1ebf5; --bg:#f5faff; --card:#fff; --accent:#1a73c9; --accent-soft:#eaf5ff; --soft:#eaf5ff;
+          --sky:#5bb6ff; --sky-soft:#eff8ff; --shadow:0 6px 18px rgba(48,120,190,.08); --calc:#f3f9ff; }
+  body { font-family:"NanumSquareRound","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+         word-break:keep-all; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font-family:inherit; }
+  h1, h2, h3, legend { color:#2b2b2b; letter-spacing:-0.3px; }
+  .card, fieldset { border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+  .btn { border-radius:999px; border:1px solid #d6e4f2; background:#fff; padding:7px 16px; box-shadow:0 2px 6px rgba(48,120,190,.06); }
+  .btn:hover { border-color:var(--sky); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:800; box-shadow:0 4px 12px rgba(26,115,201,.25); }
+  .btn.primary:hover { background:#1666b4; color:#fff; }
+  input, select, textarea { border-radius:10px !important; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--sky) !important; border-color:var(--sky) !important; }
+  .tbl-wrap { border-radius:14px; }
+  th { background:#f3f9ff; color:#555; font-weight:800; }
+  td, th { word-break:keep-all; }
+  .badge { border-radius:999px; }
+  .hide { display:none !important; }
+  .brand-logo { width:34px; height:34px; border-radius:10px; flex:none; }
+  body { background:radial-gradient(circle at 12% 8%, #d6ecff 0, rgba(214,236,255,0) 38%), radial-gradient(circle at 92% 90%, #e3f2ff 0, rgba(227,242,255,0) 35%), linear-gradient(180deg,#eff8ff 0%,#ffffff 100%); }
+  .box { border-radius:26px; box-shadow:0 18px 44px rgba(48,120,190,.16); border:1px solid var(--line); padding:34px 30px; }
+  .logo { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+  .logo img { width:52px; height:52px; border-radius:14px; box-shadow:0 4px 12px rgba(48,120,190,.15); }
+  .logo h1 { font-size:24px; font-weight:800; }
+  .logo .sub { margin:2px 0 0; }
+  label { color:#333; }
+  input { border:1px solid #d6e4f2; background:#fbfdff; }
+  button, .go { border-radius:999px; background:var(--accent); box-shadow:0 6px 16px rgba(26,115,201,.25); font-weight:800; }
+  button:hover, .go:hover { background:#1666b4; }
+  .roles div { background:var(--sky-soft); border-radius:14px; padding:10px 4px; }
+  .roles b { color:var(--accent); }
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="logo"><img src="https://soda2303.github.io/pb-app/icons/icon-192.png" alt=""><div><h1>개인예산제</h1><p class="sub">2026 장애인 개인예산제 시범사업</p></div></div>
+
+  <form id="f" autocomplete="on">
+    <label>아이디<input id="id" name="username" autocomplete="username" required autocapitalize="off"></label>
+    <label>비밀번호<input id="pw" name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" id="btn">로그인</button>
+    <p class="msg" id="msg" role="alert"></p>
+  </form>
+
+  <div id="after" class="hide">
+    <p><b id="hello"></b></p>
+    <a class="go" id="go" href="#">업무 화면 열기</a>
+  </div>
+
+  <div class="roles" aria-label="이용자 구분">
+    <div><b>주무관</b>업무판</div>
+    <div><b>복지전문기관</b>자료 제출·수정</div>
+    <div><b>참여자</b>내 자료·이의신청</div>
+  </div>
+  <p class="tip">계정은 담당 주무관이 만들어 드립니다. 비밀번호를 잊었으면 주무관에게 초기화를 요청하세요.<br>
+    휴대폰에서는 브라우저 메뉴의 <b>홈 화면에 추가</b>로 앱처럼 쓸 수 있습니다.</p>
+</main>
+<script>
+(function () {
+  if (typeof google === 'undefined' || !google.script) {
+    window.google = { script: { run: (function () {
+      function R(ok, fail) { return {
+        withSuccessHandler: function (f) { return R(f, fail); }, withFailureHandler: function (f) { return R(ok, f); },
+        login: function (id, pw) { setTimeout(function () { if (pw === 'test1234') ok({ token: 'demo', role: '기관담당자', name: '홍길동', page: 'agency', url: '#' }); else fail(new Error('아이디 또는 비밀번호가 맞지 않습니다.')); }, 200); }
+      }; }
+      return R();
+    })() } };
+  }
+  // ---------- 설치형 앱(개인예산제 앱) 안에서 열렸을 때: 바깥 창 대신 앱 안에서 화면 이동 ----------
+  var APP = false;
+  try { APP = sessionStorage.getItem('pbApp') === '1'; } catch (e) {}
+  try { google.script.url.getLocation(function (l) { if (l && l.parameter && l.parameter.app === '1') { APP = true; try { sessionStorage.setItem('pbApp', '1'); } catch (e) {} } }); } catch (e) {}
+  function openPage(url) {
+    if (APP) window.top.postMessage({ pbNav: url + (url.indexOf('?') < 0 ? '?' : '&') + 'app=1' }, '*');
+    else window.top.location.href = url;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="https://script.google.com/"]');
+    if (!a || !APP) return;
+    e.preventDefault(); openPage(a.getAttribute('href'));
+  }, true);
+
+  var $ = function (s) { return document.querySelector(s); };
+  function store(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  $('#f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('#btn').disabled = true; $('#msg').textContent = '';
+    google.script.run.withSuccessHandler(function (r) {
+      store('pbToken', r.token); store('pbRole', r.role);
+      var url = r.url + '?page=' + r.page;
+      var hl = $('#hello'); hl.textContent = '';
+      [r.name + '님', r.role, r.agency].filter(Boolean).forEach(function (t, i) { // 이름·기관명이 중간에 끊기지 않게
+        if (i) hl.appendChild(document.createTextNode(' · '));
+        var sp = document.createElement('span'); sp.style.whiteSpace = 'nowrap'; sp.textContent = t; hl.appendChild(sp);
+      });
+      $('#go').setAttribute('href', url);
+      $('#f').classList.add('hide'); $('#after').classList.remove('hide');
+      if (r.mustChange) store('pbMustChange', '1');
+      try { openPage(url); } catch (err) {}
+    }).withFailureHandler(function (err) {
+      $('#btn').disabled = false; $('#msg').textContent = (err && err.message) || '로그인하지 못했습니다.';
+    }).login($('#id').value, $('#pw').value);
+  });
+})();
+</script>
+</body>
+</html>
